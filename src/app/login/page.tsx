@@ -7,8 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Building2 } from 'lucide-react';
-import { useAuth, useUser } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { useAuth, useUser, initiateEmailSignIn } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 
 export default function LoginPage() {
@@ -26,21 +25,34 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    try {
-      await signInWithEmailAndPassword(auth, email, password);
-      // The useEffect will handle redirection
-    } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Login Gagal',
-        description: error.message,
-      });
-    } finally {
-      setIsLoading(false);
-    }
+    // Non-blocking sign-in
+    initiateEmailSignIn(auth, email, password);
+    
+    // We don't await here. The onAuthStateChanged listener will handle redirection.
+    // To give feedback, we can show a loading state briefly or navigate optimistically.
+    // For now, we'll rely on the useEffect to redirect.
+    // To handle potential errors, we should listen for auth errors globally
+    // or use a different mechanism if specific error handling per-page is needed.
+    // A simple timeout can prevent the button from being permanently disabled on error.
+    setTimeout(() => {
+      // Check if still on login page after a delay, maybe show error.
+      if (window.location.pathname === '/login') {
+         setIsLoading(false);
+         // The global auth listener will still handle success,
+         // but if it fails, the user is still on the login page.
+         // We can show a generic error.
+         if(!user) {
+          toast({
+            variant: 'destructive',
+            title: 'Login Gagal',
+            description: 'Email atau password salah.',
+          });
+         }
+      }
+    }, 2000); // 2-second delay
   };
   
   if (isUserLoading || user) {
