@@ -2,7 +2,16 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Users, HeartHandshake, ArrowRightLeft, FileText, UserCog, Building2 } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Users,
+  HeartHandshake,
+  ArrowRightLeft,
+  FileText,
+  UserCog,
+  Building2,
+  Settings,
+} from 'lucide-react';
 import {
   Sidebar,
   SidebarHeader,
@@ -21,6 +30,7 @@ const menuItems = [
   { href: '/transactions', label: 'Transaksi', icon: ArrowRightLeft },
   { href: '/reports', label: 'Laporan', icon: FileText },
   { href: '/users', label: 'Pengguna', icon: UserCog },
+  { href: '/settings', label: 'Pengaturan', icon: Settings },
 ];
 
 export function AppSidebar() {

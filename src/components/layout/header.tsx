@@ -24,6 +24,7 @@ const breadcrumbMap: { [key: string]: string } = {
   '/transactions': 'Manajemen Transaksi',
   '/reports': 'Laporan',
   '/users': 'Manajemen Pengguna',
+  '/settings': 'Pengaturan',
 };
 
 export function Header() {
