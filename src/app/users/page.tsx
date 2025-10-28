@@ -7,12 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { PlusCircle, Upload } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { AppLayout } from '@/components/layout/app-layout';
 
 const initialUsers = [
   { id: '1', name: 'Admin Utama', email: 'admin@simzakat.com', role: 'Admin', avatar: '' },
@@ -49,7 +44,7 @@ export default function UsersPage() {
   };
 
   return (
-    <>
+    <AppLayout>
       <input
         type="file"
         ref={fileInputRef}
@@ -107,6 +102,6 @@ export default function UsersPage() {
           </Table>
         </CardContent>
       </Card>
-    </>
+    </AppLayout>
   );
 }
