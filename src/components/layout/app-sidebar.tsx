@@ -25,12 +25,12 @@ import { Separator } from '@/components/ui/separator';
 
 const menuItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/dashboard/muzakki', label: 'Muzakki', icon: Users },
-  { href: '/dashboard/mustahik', label: 'Mustahik', icon: HeartHandshake },
-  { href: '/dashboard/transactions', label: 'Transaksi', icon: ArrowRightLeft },
-  { href: '/dashboard/reports', label: 'Laporan', icon: FileText },
-  { href: '/dashboard/users', label: 'Pengguna', icon: UserCog },
-  { href: '/dashboard/settings', label: 'Pengaturan', icon: Settings },
+  { href: '/muzakki', label: 'Muzakki', icon: Users },
+  { href: '/mustahik', label: 'Mustahik', icon: HeartHandshake },
+  { href: '/transactions', label: 'Transaksi', icon: ArrowRightLeft },
+  { href: '/reports', label: 'Laporan', icon: FileText },
+  { href: '/users', label: 'Pengguna', icon: UserCog },
+  { href: '/settings', label: 'Pengaturan', icon: Settings },
 ];
 
 export function AppSidebar() {
