@@ -18,13 +18,13 @@ import { useAuth, useUser } from '@/firebase';
 import { signOut } from 'firebase/auth';
 
 const breadcrumbMap: { [key: string]: string } = {
-  '/': 'Dashboard',
-  '/muzakki': 'Manajemen Muzakki',
-  '/mustahik': 'Manajemen Mustahik',
-  '/transactions': 'Manajemen Transaksi',
-  '/reports': 'Laporan',
-  '/users': 'Manajemen Pengguna',
-  '/settings': 'Pengaturan',
+  '/dashboard': 'Dashboard',
+  '/dashboard/muzakki': 'Manajemen Muzakki',
+  '/dashboard/mustahik': 'Manajemen Mustahik',
+  '/dashboard/transactions': 'Manajemen Transaksi',
+  '/dashboard/reports': 'Laporan',
+  '/dashboard/users': 'Manajemen Pengguna',
+  '/dashboard/settings': 'Pengaturan',
 };
 
 export function Header() {

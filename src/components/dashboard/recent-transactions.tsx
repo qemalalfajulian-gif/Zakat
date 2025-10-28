@@ -23,7 +23,7 @@ export function RecentTransactions() {
           <CardDescription>Daftar 5 transaksi zakat terakhir.</CardDescription>
         </div>
         <Button asChild variant="outline" size="sm">
-          <Link href="/transactions">
+          <Link href="/dashboard/transactions">
             Lihat Semua <ArrowRight className="ml-2 h-4 w-4" />
           </Link>
         </Button>

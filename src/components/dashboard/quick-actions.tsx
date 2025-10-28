@@ -12,25 +12,25 @@ export function QuickActions() {
       </CardHeader>
       <CardContent className="grid grid-cols-2 gap-4">
         <Button asChild variant="outline" size="lg" className="h-auto py-4 flex flex-col gap-2 transition-transform hover:scale-105">
-          <Link href="/muzakki">
+          <Link href="/dashboard/muzakki">
             <UserPlus className="h-8 w-8 text-primary" />
             <span className="text-sm font-semibold text-center">Tambah Muzakki</span>
           </Link>
         </Button>
         <Button asChild variant="outline" size="lg" className="h-auto py-4 flex flex-col gap-2 transition-transform hover:scale-105">
-          <Link href="/mustahik">
+          <Link href="/dashboard/mustahik">
             <HandHeart className="h-8 w-8 text-primary" />
             <span className="text-sm font-semibold text-center">Tambah Mustahik</span>
           </Link>
         </Button>
         <Button asChild variant="outline" size="lg" className="h-auto py-4 flex flex-col gap-2 transition-transform hover:scale-105">
-          <Link href="/transactions">
+          <Link href="/dashboard/transactions">
             <PlusCircle className="h-8 w-8 text-accent" />
             <span className="text-sm font-semibold text-center">Catat Zakat Fitrah</span>
           </Link>
         </Button>
         <Button asChild variant="outline" size="lg" className="h-auto py-4 flex flex-col gap-2 transition-transform hover:scale-105">
-          <Link href="/transactions">
+          <Link href="/dashboard/transactions">
             <PlusCircle className="h-8 w-8 text-accent" />
             <span className="text-sm font-semibold text-center">Catat Zakat Maal</span>
           </Link>
