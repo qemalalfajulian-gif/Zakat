@@ -11,7 +11,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
@@ -23,13 +22,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, addDoc, doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
 const muzakkiSchema = z.object({
@@ -44,19 +40,20 @@ export type Muzakki = MuzakkiForm & {
   id: string;
 };
 
+// Static data for demonstration
+const initialMuzakki: Muzakki[] = [
+    { id: 'MZK001', name: 'Ahmad Prasetyo', address: 'Jl. Merdeka No. 10, Jakarta', phone: '081234567890' },
+    { id: 'MZK002', name: 'Siti Aminah', address: 'Jl. Pahlawan No. 5, Surabaya', phone: '081298765432' },
+    { id: 'MZK003', name: 'Budi Santoso', address: 'Jl. Sudirman No. 1, Bandung', phone: '085612345678' },
+];
+
+
 export default function MuzakkiPage() {
   const [open, setOpen] = useState(false);
   const [editingMuzakki, setEditingMuzakki] = useState<Muzakki | null>(null);
+  const [muzakkiData, setMuzakkiData] = useState<Muzakki[]>(initialMuzakki);
 
   const { toast } = useToast();
-  const firestore = useFirestore();
-
-  const muzakkisCollection = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'muzakkis');
-  }, [firestore]);
-
-  const { data: muzakki, isLoading } = useCollection<Muzakki>(muzakkisCollection);
 
   const { control, handleSubmit, register, reset, formState: { errors } } = useForm<MuzakkiForm>({
     resolver: zodResolver(muzakkiSchema),
@@ -74,27 +71,21 @@ export default function MuzakkiPage() {
   };
 
   const onSubmit = (data: MuzakkiForm) => {
-    if (!firestore) return;
-
     if (editingMuzakki) {
       // Update
-      const docRef = doc(firestore, 'muzakkis', editingMuzakki.id);
-      updateDocumentNonBlocking(docRef, data);
+      setMuzakkiData(muzakkiData.map(m => m.id === editingMuzakki.id ? { ...m, ...data } : m));
       toast({ title: 'Sukses', description: 'Data Muzakki berhasil diperbarui.' });
     } else {
       // Create
-      if (muzakkisCollection) {
-        addDocumentNonBlocking(muzakkisCollection, data);
-        toast({ title: 'Sukses', description: 'Muzakki baru berhasil ditambahkan.' });
-      }
+      const newMuzakki = { ...data, id: `MZK${Date.now()}`};
+      setMuzakkiData([...muzakkiData, newMuzakki]);
+      toast({ title: 'Sukses', description: 'Muzakki baru berhasil ditambahkan.' });
     }
     setOpen(false);
   };
   
   const handleDelete = (id: string) => {
-    if (!firestore) return;
-    const docRef = doc(firestore, 'muzakkis', id);
-    deleteDocumentNonBlocking(docRef);
+    setMuzakkiData(muzakkiData.filter(m => m.id !== id));
     toast({ title: 'Sukses', description: 'Data Muzakki berhasil dihapus.' });
   }
 
@@ -122,12 +113,8 @@ export default function MuzakkiPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-center">Memuat data...</TableCell>
-                </TableRow>
-              ) : muzakki && muzakki.length > 0 ? (
-                muzakki.map((m) => (
+              {muzakkiData && muzakkiData.length > 0 ? (
+                muzakkiData.map((m) => (
                   <TableRow key={m.id}>
                     <TableCell className="font-medium">{m.name}</TableCell>
                     <TableCell className="hidden md:table-cell">{m.address}</TableCell>
