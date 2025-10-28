@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { PlusCircle, MoreHorizontal, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -23,92 +23,28 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, addDoc, doc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
-import { useToast } from '@/hooks/use-toast';
+import { muzakki as staticMuzakki } from '@/lib/data';
 
 export type Muzakki = {
   id: string;
   name: string;
   address?: string;
   phone?: string;
-  createdAt?: any;
 };
 
 export default function MuzakkiPage() {
   const [open, setOpen] = useState(false);
   const [editingMuzakki, setEditingMuzakki] = useState<Muzakki | null>(null);
-  const [formValues, setFormValues] = useState<{name: string, address: string, phone: string}>({ name: '', address: '', phone: '' });
-  const [isSaving, setIsSaving] = useState(false);
-
-  const firestore = useFirestore();
-  const { toast } = useToast();
-
-  const muzakkiCollection = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'muzakkis');
-  }, [firestore]);
-
-  const { data: muzakkiData, isLoading: isLoadingData } = useCollection<Muzakki>(muzakkiCollection);
+  const [muzakkiData, setMuzakkiData] = useState<Muzakki[]>(staticMuzakki);
 
   const handleDialogOpen = (muzakki: Muzakki | null) => {
     setEditingMuzakki(muzakki);
-    if (muzakki) {
-      setFormValues({ name: muzakki.name, address: muzakki.address || '', phone: muzakki.phone || '' });
-    } else {
-      setFormValues({ name: '', address: '', phone: '' });
-    }
     setOpen(true);
   };
 
-  const handleFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { id, value } = e.target;
-    setFormValues(prev => ({ ...prev, [id]: value }));
+  const handleDelete = (id: string) => {
+    setMuzakkiData(muzakkiData.filter(m => m.id !== id));
   };
-  
-  const handleSave = async () => {
-    if (!firestore || !formValues.name) {
-      toast({ variant: 'destructive', title: 'Gagal', description: 'Nama tidak boleh kosong.' });
-      return;
-    };
-    setIsSaving(true);
-    
-    const dataToSave = {
-        name: formValues.name,
-        address: formValues.address,
-        phone: formValues.phone,
-    };
-
-    try {
-        if (editingMuzakki) {
-            const docRef = doc(firestore, 'muzakkis', editingMuzakki.id);
-            await updateDoc(docRef, dataToSave);
-            toast({ title: 'Berhasil', description: 'Data muzakki berhasil diperbarui.' });
-        } else {
-            await addDoc(collection(firestore, 'muzakkis'), {
-                ...dataToSave,
-                createdAt: serverTimestamp(),
-            });
-            toast({ title: 'Berhasil', description: 'Muzakki baru berhasil ditambahkan.' });
-        }
-        setOpen(false);
-    } catch (error: any) {
-        toast({ variant: 'destructive', title: 'Gagal', description: 'Terjadi kesalahan saat menyimpan data.' });
-    } finally {
-        setIsSaving(false);
-    }
-  };
-
-  const handleDelete = async (id: string) => {
-    if (!firestore) return;
-    try {
-      await deleteDoc(doc(firestore, 'muzakkis', id));
-      toast({ title: 'Berhasil', description: 'Data muzakki berhasil dihapus.' });
-    } catch (error: any) {
-      toast({ variant: 'destructive', title: 'Gagal', description: 'Terjadi kesalahan saat menghapus data.' });
-    }
-  };
-
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -134,15 +70,7 @@ export default function MuzakkiPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoadingData ? (
-                 <TableRow>
-                    <TableCell colSpan={4} className="text-center">
-                        <div className="flex justify-center items-center">
-                            <Loader2 className="animate-spin mr-2"/> Memuat data...
-                        </div>
-                    </TableCell>
-                </TableRow>
-              ) : muzakkiData && muzakkiData.length > 0 ? (
+              {muzakkiData && muzakkiData.length > 0 ? (
                 muzakkiData.map((m) => (
                   <TableRow key={m.id}>
                     <TableCell className="font-medium">{m.name}</TableCell>
@@ -208,30 +136,26 @@ export default function MuzakkiPage() {
               {editingMuzakki ? 'Ubah informasi muzakki di bawah ini.' : 'Isi detail untuk muzakki baru.'}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
-            <div className="grid gap-4 py-4">
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="name" className="text-right">Nama</Label>
-                <Input id="name" value={formValues.name} onChange={handleFormChange} className="col-span-3" placeholder="Nama lengkap" required/>
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="address" className="text-right">Alamat</Label>
-                <Input id="address" value={formValues.address} onChange={handleFormChange} className="col-span-3" placeholder="Alamat lengkap"/>
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="phone" className="text-right">No. Telepon</Label>
-                <Input id="phone" value={formValues.phone} onChange={handleFormChange} className="col-span-3" placeholder="Nomor telepon aktif"/>
-              </div>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="name" className="text-right">Nama</Label>
+              <Input id="name" defaultValue={editingMuzakki?.name} className="col-span-3" />
             </div>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="secondary">Batal</Button>
-              </DialogClose>
-              <Button type="submit" disabled={isSaving}>
-                {isSaving ? <><Loader2 className="animate-spin mr-2"/>Menyimpan...</> : 'Simpan'}
-              </Button>
-            </DialogFooter>
-          </form>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="address" className="text-right">Alamat</Label>
+              <Input id="address" defaultValue={editingMuzakki?.address} className="col-span-3" />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="phone" className="text-right">No. Telepon</Label>
+              <Input id="phone" defaultValue={editingMuzakki?.phone} className="col-span-3" />
+            </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="secondary">Batal</Button>
+            </DialogClose>
+            <Button type="submit">Simpan</Button>
+          </DialogFooter>
       </DialogContent>
     </Dialog>
   );
