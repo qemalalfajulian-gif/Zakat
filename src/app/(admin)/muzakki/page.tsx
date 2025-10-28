@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { PlusCircle, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, Pencil, Trash2, Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -27,6 +27,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const muzakkiSchema = z.object({
   name: z.string().min(1, 'Nama wajib diisi'),
@@ -40,22 +43,17 @@ export type Muzakki = MuzakkiForm & {
   id: string;
 };
 
-// Static data for demonstration
-const initialMuzakki: Muzakki[] = [
-    { id: 'MZK001', name: 'Ahmad Prasetyo', address: 'Jl. Merdeka No. 10, Jakarta', phone: '081234567890' },
-    { id: 'MZK002', name: 'Siti Aminah', address: 'Jl. Pahlawan No. 5, Surabaya', phone: '081298765432' },
-    { id: 'MZK003', name: 'Budi Santoso', address: 'Jl. Sudirman No. 1, Bandung', phone: '085612345678' },
-];
-
-
 export default function MuzakkiPage() {
   const [open, setOpen] = useState(false);
   const [editingMuzakki, setEditingMuzakki] = useState<Muzakki | null>(null);
-  const [muzakkiData, setMuzakkiData] = useState<Muzakki[]>(initialMuzakki);
 
   const { toast } = useToast();
+  const firestore = useFirestore();
 
-  const { control, handleSubmit, register, reset, formState: { errors } } = useForm<MuzakkiForm>({
+  const muzakkisCollection = useMemoFirebase(() => collection(firestore, 'muzakkis'), [firestore]);
+  const { data: muzakkiData, isLoading } = useCollection<Muzakki>(muzakkisCollection);
+  
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<MuzakkiForm>({
     resolver: zodResolver(muzakkiSchema),
     defaultValues: { name: '', address: '', phone: '' },
   });
@@ -71,22 +69,33 @@ export default function MuzakkiPage() {
   };
 
   const onSubmit = (data: MuzakkiForm) => {
-    if (editingMuzakki) {
-      // Update
-      setMuzakkiData(muzakkiData.map(m => m.id === editingMuzakki.id ? { ...m, ...data } : m));
-      toast({ title: 'Sukses', description: 'Data Muzakki berhasil diperbarui.' });
-    } else {
-      // Create
-      const newMuzakki = { ...data, id: `MZK${Date.now()}`};
-      setMuzakkiData([...muzakkiData, newMuzakki]);
-      toast({ title: 'Sukses', description: 'Muzakki baru berhasil ditambahkan.' });
+    if (!muzakkisCollection) return;
+
+    try {
+      if (editingMuzakki) {
+        // Update
+        const docRef = doc(firestore, 'muzakkis', editingMuzakki.id);
+        setDocumentNonBlocking(docRef, data, { merge: true });
+        toast({ title: 'Sukses', description: 'Data Muzakki berhasil diperbarui.' });
+      } else {
+        // Create
+        addDocumentNonBlocking(muzakkisCollection, data);
+        toast({ title: 'Sukses', description: 'Muzakki baru berhasil ditambahkan.' });
+      }
+      setOpen(false);
+    } catch (e: any) {
+        toast({ variant: 'destructive', title: 'Gagal Menyimpan', description: e.message });
     }
-    setOpen(false);
   };
   
   const handleDelete = (id: string) => {
-    setMuzakkiData(muzakkiData.filter(m => m.id !== id));
-    toast({ title: 'Sukses', description: 'Data Muzakki berhasil dihapus.' });
+    try {
+      const docRef = doc(firestore, 'muzakkis', id);
+      deleteDocumentNonBlocking(docRef);
+      toast({ title: 'Sukses', description: 'Data Muzakki berhasil dihapus.' });
+    } catch (e: any) {
+        toast({ variant: 'destructive', title: 'Gagal Menghapus', description: e.message });
+    }
   }
 
   return (
@@ -113,7 +122,16 @@ export default function MuzakkiPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {muzakkiData && muzakkiData.length > 0 ? (
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center">
+                    <div className="flex justify-center items-center">
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Memuat data...
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : muzakkiData && muzakkiData.length > 0 ? (
                 muzakkiData.map((m) => (
                   <TableRow key={m.id}>
                     <TableCell className="font-medium">{m.name}</TableCell>

@@ -35,6 +35,18 @@ export type Mustahik = {
     address: string;
 };
 
+export const mustahikCategories: Mustahik['category'][] = [
+    'Fakir', 
+    'Miskin', 
+    'Amil', 
+    'Mualaf', 
+    'Riqab', 
+    'Gharimin', 
+    'Fisabilillah', 
+    'Ibnu Sabil'
+];
+
+
 export const mustahik: Mustahik[] = [
     { id: 'MST001', name: 'Keluarga Pak Budi', category: 'Miskin', address: 'Jl. Kenanga No. 15, Jakarta' },
     { id: 'MST002', name: 'Ibu Aisyah', category: 'Fakir', address: 'Jl. Melati No. 20, Surabaya' },
