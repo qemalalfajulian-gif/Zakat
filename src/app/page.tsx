@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Building2, ArrowRight } from 'lucide-react';
+import { Building2, ArrowRight, ShieldCheck, Zap, HeartHandshake } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -26,6 +26,7 @@ export default function PublicHomePage() {
             src="https://picsum.photos/seed/1/1200/800"
             alt="Kegiatan penyaluran zakat"
             fill
+            priority
             className="object-cover"
             data-ai-hint="social activity"
           />
@@ -49,29 +50,35 @@ export default function PublicHomePage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <Card className="text-center hover:shadow-lg transition-shadow">
                 <CardHeader>
-                  <CardTitle>Transparan</CardTitle>
+                  <div className="mx-auto bg-primary/10 text-primary p-4 rounded-full w-fit">
+                    <ShieldCheck className="h-8 w-8" />
+                  </div>
+                  <CardTitle className="pt-4">Transparan</CardTitle>
+                </CardHeader>
+                <CardContent>
                   <CardDescription>Lacak setiap transaksi zakat Anda dari penerimaan hingga penyaluran dengan mudah.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-6xl text-primary"> transparence </div>
                 </CardContent>
               </Card>
               <Card className="text-center hover:shadow-lg transition-shadow">
                 <CardHeader>
-                  <CardTitle>Efisien</CardTitle>
+                  <div className="mx-auto bg-primary/10 text-primary p-4 rounded-full w-fit">
+                    <Zap className="h-8 w-8" />
+                  </div>
+                  <CardTitle className="pt-4">Efisien</CardTitle>
+                </CardHeader>
+                <CardContent>
                   <CardDescription>Pengelolaan data muzakki, mustahik, dan laporan secara digital untuk efisiensi maksimal.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-6xl text-primary"> efficiency </div>
                 </CardContent>
               </Card>
               <Card className="text-center hover:shadow-lg transition-shadow">
                 <CardHeader>
-                  <CardTitle>Terpercaya</CardTitle>
-                  <CardDescription>Dikelola oleh amil yang profesional dan amanah untuk memastikan zakat sampai kepada yang berhak.</CardDescription>
+                  <div className="mx-auto bg-primary/10 text-primary p-4 rounded-full w-fit">
+                    <HeartHandshake className="h-8 w-8" />
+                  </div>
+                  <CardTitle className="pt-4">Terpercaya</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-6xl text-primary"> trust </div>
+                  <CardDescription>Dikelola oleh amil yang profesional dan amanah untuk memastikan zakat sampai kepada yang berhak.</CardDescription>
                 </CardContent>
               </Card>
             </div>
