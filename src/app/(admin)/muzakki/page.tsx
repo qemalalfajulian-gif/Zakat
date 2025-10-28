@@ -67,7 +67,10 @@ export default function MuzakkiPage() {
   };
   
   const handleSave = async () => {
-    if (!firestore) return;
+    if (!firestore || !formValues.name) {
+      toast({ variant: 'destructive', title: 'Gagal', description: 'Nama tidak boleh kosong.' });
+      return;
+    };
     setIsSaving(true);
     
     const dataToSave = {
@@ -90,7 +93,7 @@ export default function MuzakkiPage() {
         }
         setOpen(false);
     } catch (error: any) {
-        toast({ variant: 'destructive', title: 'Gagal', description: error.message });
+        toast({ variant: 'destructive', title: 'Gagal', description: 'Terjadi kesalahan saat menyimpan data.' });
     } finally {
         setIsSaving(false);
     }
@@ -102,7 +105,7 @@ export default function MuzakkiPage() {
       await deleteDoc(doc(firestore, 'muzakkis', id));
       toast({ title: 'Berhasil', description: 'Data muzakki berhasil dihapus.' });
     } catch (error: any) {
-      toast({ variant: 'destructive', title: 'Gagal', description: error.message });
+      toast({ variant: 'destructive', title: 'Gagal', description: 'Terjadi kesalahan saat menghapus data.' });
     }
   };
 
@@ -205,28 +208,30 @@ export default function MuzakkiPage() {
               {editingMuzakki ? 'Ubah informasi muzakki di bawah ini.' : 'Isi detail untuk muzakki baru.'}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="name" className="text-right">Nama</Label>
-              <Input id="name" value={formValues.name} onChange={handleFormChange} className="col-span-3" placeholder="Nama lengkap"/>
+          <form onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="name" className="text-right">Nama</Label>
+                <Input id="name" value={formValues.name} onChange={handleFormChange} className="col-span-3" placeholder="Nama lengkap" required/>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="address" className="text-right">Alamat</Label>
+                <Input id="address" value={formValues.address} onChange={handleFormChange} className="col-span-3" placeholder="Alamat lengkap"/>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="phone" className="text-right">No. Telepon</Label>
+                <Input id="phone" value={formValues.phone} onChange={handleFormChange} className="col-span-3" placeholder="Nomor telepon aktif"/>
+              </div>
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="address" className="text-right">Alamat</Label>
-              <Input id="address" value={formValues.address} onChange={handleFormChange} className="col-span-3" placeholder="Alamat lengkap"/>
-            </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="phone" className="text-right">No. Telepon</Label>
-              <Input id="phone" value={formValues.phone} onChange={handleFormChange} className="col-span-3" placeholder="Nomor telepon aktif"/>
-            </div>
-          </div>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="secondary">Batal</Button>
-            </DialogClose>
-            <Button onClick={handleSave} disabled={isSaving}>
-              {isSaving ? <><Loader2 className="animate-spin mr-2"/>Menyimpan...</> : 'Simpan'}
-            </Button>
-          </DialogFooter>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button type="button" variant="secondary">Batal</Button>
+              </DialogClose>
+              <Button type="submit" disabled={isSaving}>
+                {isSaving ? <><Loader2 className="animate-spin mr-2"/>Menyimpan...</> : 'Simpan'}
+              </Button>
+            </DialogFooter>
+          </form>
       </DialogContent>
     </Dialog>
   );
