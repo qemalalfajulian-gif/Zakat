@@ -1,0 +1,249 @@
+{
+  "entities": {
+    "Muzakki": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Muzakki",
+      "type": "object",
+      "description": "Represents a Zakat payer (Muzakki).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Muzakki entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the Muzakki."
+        },
+        "address": {
+          "type": "string",
+          "description": "Address of the Muzakki."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone number of the Muzakki."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the Muzakki.",
+          "format": "email"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Date and time when the Muzakki record was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "Mustahik": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Mustahik",
+      "type": "object",
+      "description": "Represents a Zakat recipient (Mustahik).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Mustahik entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the Mustahik."
+        },
+        "address": {
+          "type": "string",
+          "description": "Address of the Mustahik."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone number of the Mustahik."
+        },
+        "category": {
+          "type": "string",
+          "description": "Category of Mustahik (e.g., poor, needy, etc.)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Date and time when the Mustahik record was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category"
+      ]
+    },
+    "ZakatTransaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ZakatTransaction",
+      "type": "object",
+      "description": "Represents a Zakat transaction (either revenue or distribution).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Zakat Transaction."
+        },
+        "transactionDate": {
+          "type": "string",
+          "description": "Date of the Zakat transaction.",
+          "format": "date-time"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount of Zakat involved in the transaction."
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of Zakat transaction (e.g., 'revenue', 'distribution')."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the Zakat transaction."
+        },
+        "muzakkiId": {
+          "type": "string",
+          "description": "Reference to Muzakki. (Relationship: Muzakki 1:N ZakatTransaction) If null, it's a general distribution."
+        },
+        "mustahikId": {
+          "type": "string",
+          "description": "Reference to Mustahik. (Relationship: Mustahik 1:N ZakatTransaction) If null, it's a general revenue."
+        },
+        "zakatType": {
+          "type": "string",
+          "description": "The type of zakat, which can be 'maal' or 'fitrah'."
+        }
+      },
+      "required": [
+        "id",
+        "transactionDate",
+        "amount",
+        "type",
+        "zakatType"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the SIMZAKAT system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity (likely from Firebase Auth)."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the user."
+        },
+        "role": {
+          "type": "string",
+          "description": "Role of the user within the SIMZAKAT system (e.g., 'admin', 'staff')."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "role"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Only the user (or an admin) can read/write their profile. Authorization relies on Firebase Authentication (request.auth.uid).",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Grants administrative privileges to a user. The existence of a document in this collection confers admin status.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user being granted admin privileges."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/muzakkis/{muzakkiId}",
+        "definition": {
+          "entityName": "Muzakki",
+          "schema": {
+            "$ref": "#/backend/entities/Muzakki"
+          },
+          "description": "Stores Muzakki (Zakat payer) information. Access restricted to admins.",
+          "params": [
+            {
+              "name": "muzakkiId",
+              "description": "The unique identifier of the Muzakki."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/mustahiks/{mustahikId}",
+        "definition": {
+          "entityName": "Mustahik",
+          "schema": {
+            "$ref": "#/backend/entities/Mustahik"
+          },
+          "description": "Stores Mustahik (Zakat recipient) data. Access restricted to admins.",
+          "params": [
+            {
+              "name": "mustahikId",
+              "description": "The unique identifier of the Mustahik."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/zakat_transactions/{transactionId}",
+        "definition": {
+          "entityName": "ZakatTransaction",
+          "schema": {
+            "$ref": "#/backend/entities/ZakatTransaction"
+          },
+          "description": "Stores Zakat transaction records. Access restricted to admins.",
+          "params": [
+            {
+              "name": "transactionId",
+              "description": "The unique identifier of the Zakat transaction."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to manage Muzakki, Mustahik, Zakat transactions, and user data for the SIMZAKAT application.  A key principle is Authorization Independence. The structure uses Structural Segregation to ensure that collections contain documents with similar security requirements. Here's a detailed explanation:\n\n*   **/users/{userId}**: This collection stores user profiles.  Authorization is path-based; only the user (or an admin) can read/write their profile.  This leverages Firebase Authentication (`request.auth.uid`).\n*   **/roles_admin/{userId}**: This collection grants administrative privileges. The *existence* of a document in this collection confers admin status on the corresponding user. Rules check for document existence in this collection to authorize administrative actions. This design avoids reading the document content, improving efficiency.\n*   **/muzakkis/{muzakkiId}**: Stores Muzakki (Zakat payer) information. Access will be restricted to admins.\n*   **/mustahiks/{mustahikId}**: Stores Mustahik (Zakat recipient) data.  Access will be restricted to admins.\n*   **/zakat_transactions/{transactionId}**: Stores Zakat transaction records. Access will be restricted to admins. Each document contains either `muzakkiId` or `mustahikId` to reference related entities. The `type` field differentiates between revenue and distribution transactions.\n\n**Authorization Independence (CRITICAL):** The design avoids hierarchical authorization dependencies (`get()`). Roles are determined via the existence of a document in `/roles_admin/{userId}`, or by path-based ownership in `/users/{userId}`.  Administrative access to Muzakki, Mustahik, and ZakatTransaction data does not depend on reading user profile data. This facilitates atomic operations and simplifies security rules.\n\n**QAPs (Rules are not Filters):**\n\n*   Secure list operations are enabled through structural segregation.  For example, listing Muzakki, Mustahik or ZakatTransaction requires admin role. The rules simply check for membership in `/roles_admin/{userId}`.  The structure avoids mixing data with different access needs in the same collection.\n\n**Invariants:**\n\n*   Timestamps can be enforced using rules that validate the `createdAt` field on document creation. Ownership is implicit in the `/users/{userId}` collection path.\n"
+  }
+}
