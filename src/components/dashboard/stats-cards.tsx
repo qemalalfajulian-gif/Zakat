@@ -1,15 +1,27 @@
+'use client';
+
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, HeartHandshake, ArrowDown, ArrowUp } from 'lucide-react';
-import { transactions, muzakki, mustahik } from '@/lib/data';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 export function StatsCards() {
+  const firestore = useFirestore();
+  const transactionsRef = useMemoFirebase(() => collection(firestore, 'zakat_transactions'), [firestore]);
+  const muzakkisRef = useMemoFirebase(() => collection(firestore, 'muzakkis'), [firestore]);
+  const mustahiksRef = useMemoFirebase(() => collection(firestore, 'mustahiks'), [firestore]);
+
+  const { data: transactions } = useCollection(transactionsRef);
+  const { data: muzakkis } = useCollection(muzakkisRef);
+  const { data: mustahiks } = useCollection(mustahiksRef);
+
   const totalPenerimaan = transactions
-    .filter((t) => t.type === 'Penerimaan')
-    .reduce((sum, t) => sum + t.amount, 0);
+    ?.filter((t: any) => t.type === 'revenue')
+    .reduce((sum, t) => sum + t.amount, 0) || 0;
 
   const totalPenyaluran = transactions
-    .filter((t) => t.type === 'Penyaluran')
-    .reduce((sum, t) => sum + t.amount, 0);
+    ?.filter((t: any) => t.type === 'distribution')
+    .reduce((sum, t) => sum + t.amount, 0) || 0;
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {
@@ -47,7 +59,7 @@ export function StatsCards() {
           <Users className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{muzakki.length}</div>
+          <div className="text-2xl font-bold">{muzakkis?.length || 0}</div>
           <p className="text-xs text-muted-foreground">Total pembayar zakat</p>
         </CardContent>
       </Card>
@@ -57,7 +69,7 @@ export function StatsCards() {
           <HeartHandshake className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{mustahik.length}</div>
+          <div className="text-2xl font-bold">{mustahiks?.length || 0}</div>
           <p className="text-xs text-muted-foreground">Total penerima zakat</p>
         </CardContent>
       </Card>
