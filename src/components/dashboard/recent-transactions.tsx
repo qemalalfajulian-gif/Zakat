@@ -6,25 +6,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
-
-type ZakatTransaction = {
-  id: string;
-  description: string;
-  type: 'revenue' | 'distribution';
-  amount: number;
-  transactionDate: string;
-}
+import { transactions } from '@/lib/data';
 
 export function RecentTransactions() {
-  const firestore = useFirestore();
-  const transactionsRef = useMemoFirebase(() => 
-    query(collection(firestore, 'zakat_transactions'), orderBy('transactionDate', 'desc'), limit(5)), 
-    [firestore]
-  );
-  const { data: transactions, isLoading } = useCollection<ZakatTransaction>(transactionsRef);
-
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
@@ -33,8 +17,8 @@ export function RecentTransactions() {
     }).format(amount);
   };
   
-  const getTypeLabel = (type: 'revenue' | 'distribution') => {
-    return type === 'revenue' ? 'Penerimaan' : 'Penyaluran';
+  const getTypeLabel = (type: 'Penerimaan' | 'Penyaluran') => {
+    return type === 'Penerimaan' ? 'Penerimaan' : 'Penyaluran';
   };
 
   return (
@@ -60,20 +44,15 @@ export function RecentTransactions() {
             </TableRow>
           </TableHeader>
           <TableBody>
-             {isLoading && (
-              <TableRow>
-                <TableCell colSpan={3} className="text-center">Memuat data...</TableCell>
-              </TableRow>
-            )}
-            {!isLoading && transactions?.slice(0, 5).map((transaction) => (
+            {transactions?.slice(0, 5).map((transaction) => (
               <TableRow key={transaction.id}>
                 <TableCell>
-                  <div className="font-medium">{transaction.description || 'Tanpa Keterangan'}</div>
+                  <div className="font-medium">{transaction.name || 'Tanpa Keterangan'}</div>
                   <div className="text-sm text-muted-foreground md:hidden">{getTypeLabel(transaction.type)}</div>
                 </TableCell>
                 <TableCell className="hidden sm:table-cell">
                   <Badge
-                    variant={transaction.type === 'revenue' ? 'secondary' : 'destructive'}
+                    variant={transaction.type === 'Penerimaan' ? 'secondary' : 'destructive'}
                     className="capitalize"
                   >
                     {getTypeLabel(transaction.type)}
@@ -82,7 +61,7 @@ export function RecentTransactions() {
                 <TableCell className="text-right">{formatCurrency(transaction.amount)}</TableCell>
               </TableRow>
             ))}
-             {!isLoading && (!transactions || transactions.length === 0) && (
+             {(!transactions || transactions.length === 0) && (
               <TableRow>
                 <TableCell colSpan={3} className="text-center">Belum ada transaksi.</TableCell>
               </TableRow>
