@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -22,81 +22,31 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
-import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
-import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { mustahikCategories } from '@/lib/data';
+import { mustahikCategories, mustahik as staticMustahik } from '@/lib/data';
 
 
-const mustahikSchema = z.object({
-  name: z.string().min(1, 'Nama wajib diisi'),
-  category: z.string().min(1, 'Kategori wajib dipilih'),
-  address: z.string().optional(),
-});
-
-type MustahikForm = z.infer<typeof mustahikSchema>;
-
-export type Mustahik = MustahikForm & {
+export type Mustahik = {
   id: string;
+  name: string;
+  category: 'Fakir' | 'Miskin' | 'Amil' | 'Mualaf' | 'Riqab' | 'Gharimin' | 'Fisabilillah' | 'Ibnu Sabil';
+  address?: string;
 };
 
 export default function MustahikPage() {
   const [open, setOpen] = useState(false);
   const [editingMustahik, setEditingMustahik] = useState<Mustahik | null>(null);
-
-  const { toast } = useToast();
-  const firestore = useFirestore();
-
-  const mustahiksCollection = useMemoFirebase(() => collection(firestore, 'mustahiks'), [firestore]);
-  const { data: mustahikData, isLoading } = useCollection<Mustahik>(mustahiksCollection);
-
-  const { register, handleSubmit, reset, control, formState: { errors } } = useForm<MustahikForm>({
-    resolver: zodResolver(mustahikSchema),
-    defaultValues: { name: '', category: '', address: '' },
-  });
+  const [mustahikData, setMustahikData] = useState<Mustahik[]>(staticMustahik);
 
   const handleDialogOpen = (mustahik: Mustahik | null) => {
     setEditingMustahik(mustahik);
-    if (mustahik) {
-      reset(mustahik);
-    } else {
-      reset({ name: '', category: '', address: '' });
-    }
     setOpen(true);
   };
 
-  const onSubmit = (data: MustahikForm) => {
-    if (!mustahiksCollection) return;
-    try {
-      if (editingMustahik) {
-        const docRef = doc(firestore, 'mustahiks', editingMustahik.id);
-        setDocumentNonBlocking(docRef, data, { merge: true });
-        toast({ title: 'Sukses', description: 'Data Mustahik berhasil diperbarui.' });
-      } else {
-        addDocumentNonBlocking(mustahiksCollection, data);
-        toast({ title: 'Sukses', description: 'Mustahik baru berhasil ditambahkan.' });
-      }
-      setOpen(false);
-    } catch (e: any) {
-      toast({ variant: 'destructive', title: 'Gagal Menyimpan', description: e.message });
-    }
-  };
-
   const handleDelete = (id: string) => {
-    try {
-      const docRef = doc(firestore, 'mustahiks', id);
-      deleteDocumentNonBlocking(docRef);
-      toast({ title: 'Sukses', description: 'Data Mustahik berhasil dihapus.' });
-    } catch (e: any) {
-      toast({ variant: 'destructive', title: 'Gagal Menghapus', description: e.message });
-    }
+    setMustahikData(mustahikData.filter(m => m.id !== id));
   };
 
   return (
@@ -107,7 +57,7 @@ export default function MustahikPage() {
             <CardTitle className="font-headline">Data Mustahik</CardTitle>
             <CardDescription>Daftar semua mustahik (penerima zakat) yang terdaftar.</CardDescription>
           </div>
-          <Button onClick={() => handleDialogOpen(null)}>
+          <Button>
             <PlusCircle className="mr-2 h-4 w-4" />
             Tambah Mustahik
           </Button>
@@ -123,16 +73,7 @@ export default function MustahikPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading ? (
-                 <TableRow>
-                  <TableCell colSpan={4} className="text-center">
-                    <div className="flex justify-center items-center">
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Memuat data...
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : mustahikData && mustahikData.length > 0 ? (
+              {mustahikData && mustahikData.length > 0 ? (
                 mustahikData.map((m) => (
                   <TableRow key={m.id}>
                     <TableCell className="font-medium">{m.name}</TableCell>
@@ -194,7 +135,6 @@ export default function MustahikPage() {
       </Card>
 
       <DialogContent className="sm:max-w-[425px]">
-        <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
             <DialogTitle>{editingMustahik ? 'Edit Mustahik' : 'Tambah Mustahik Baru'}</DialogTitle>
             <DialogDescription>
@@ -205,35 +145,27 @@ export default function MustahikPage() {
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="name" className="text-right">Nama</Label>
               <div className="col-span-3">
-                <Input id="name" {...register('name')} className="w-full" />
-                {errors.name && <p className="text-destructive text-xs mt-1">{errors.name.message}</p>}
+                <Input id="name" defaultValue={editingMustahik?.name} className="w-full" />
               </div>
             </div>
              <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="category" className="text-right">Kategori</Label>
               <div className="col-span-3">
-                 <Controller
-                    name="category"
-                    control={control}
-                    render={({ field }) => (
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Pilih kategori" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {mustahikCategories.map(cat => (
-                             <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                {errors.category && <p className="text-destructive text-xs mt-1">{errors.category.message}</p>}
+                  <Select defaultValue={editingMustahik?.category}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Pilih kategori" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {mustahikCategories.map(cat => (
+                         <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
               </div>
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="address" className="text-right">Alamat</Label>
-              <Input id="address" {...register('address')} className="col-span-3" />
+              <Input id="address" defaultValue={editingMustahik?.address} className="col-span-3" />
             </div>
           </div>
           <DialogFooter>
@@ -242,7 +174,6 @@ export default function MustahikPage() {
             </DialogClose>
             <Button type="submit">Simpan</Button>
           </DialogFooter>
-        </form>
       </DialogContent>
     </Dialog>
   );
