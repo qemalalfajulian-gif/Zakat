@@ -13,7 +13,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useAuth, useUser } from '@/firebase';
 import { signOut } from 'firebase/auth';
 
@@ -30,7 +29,6 @@ const breadcrumbMap: { [key: string]: string } = {
 export function Header() {
   const pathname = usePathname();
   const pageTitle = breadcrumbMap[pathname] || 'SIMZAKAT';
-  const userAvatar = PlaceHolderImages.find((p) => p.id === 'user-avatar');
   const auth = useAuth();
   const { user } = useUser();
   const router = useRouter();
@@ -39,6 +37,11 @@ export function Header() {
     await signOut(auth);
     router.push('/login');
   };
+  
+  const getInitials = (name?: string | null) => {
+    if (!name) return user?.email?.charAt(0).toUpperCase() || '?';
+    return name.split(' ').map(n => n[0]).join('').toUpperCase();
+  }
 
   return (
     <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
@@ -51,9 +54,8 @@ export function Header() {
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-10 w-10 rounded-full">
               <Avatar className="h-10 w-10">
-                {user?.photoURL && <AvatarImage src={user.photoURL} alt="User Avatar" />}
-                {!user?.photoURL && userAvatar && <AvatarImage src={userAvatar.imageUrl} alt="User Avatar" data-ai-hint={userAvatar.imageHint} />}
-                <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                <AvatarImage src={user?.photoURL || undefined} alt={user?.displayName || 'User Avatar'} />
+                <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
               </Avatar>
             </Button>
           </DropdownMenuTrigger>
@@ -65,7 +67,7 @@ export function Header() {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem disabled>
+            <DropdownMenuItem onClick={() => router.push('/settings')}>
               <User className="mr-2 h-4 w-4" />
               <span>Profil</span>
             </DropdownMenuItem>
