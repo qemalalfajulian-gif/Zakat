@@ -1,0 +1,59 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { LayoutDashboard, Users, HeartHandshake, ArrowRightLeft, FileText, UserCog, Building2 } from 'lucide-react';
+import {
+  Sidebar,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarContent,
+  SidebarFooter,
+} from '@/components/ui/sidebar';
+import { Separator } from '@/components/ui/separator';
+
+const menuItems = [
+  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/muzakki', label: 'Muzakki', icon: Users },
+  { href: '/mustahik', label: 'Mustahik', icon: HeartHandshake },
+  { href: '/transactions', label: 'Transaksi', icon: ArrowRightLeft },
+  { href: '/reports', label: 'Laporan', icon: FileText },
+  { href: '/users', label: 'Pengguna', icon: UserCog },
+];
+
+export function AppSidebar() {
+  const pathname = usePathname();
+
+  return (
+    <Sidebar>
+      <SidebarHeader>
+        <div className="flex items-center gap-2 p-2">
+          <Building2 className="h-8 w-8 text-primary" />
+          <h1 className="font-headline text-2xl font-semibold text-primary">SIMZAKAT</h1>
+        </div>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarMenu>
+          {menuItems.map((item) => (
+            <SidebarMenuItem key={item.href}>
+              <SidebarMenuButton asChild isActive={pathname === item.href} tooltip={item.label}>
+                <Link href={item.href}>
+                  <item.icon />
+                  <span>{item.label}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarContent>
+      <SidebarFooter>
+        <Separator className="my-2" />
+        <div className="p-4">
+          <p className="text-xs text-muted-foreground">&copy; 2024 SIMZAKAT Digital</p>
+        </div>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
