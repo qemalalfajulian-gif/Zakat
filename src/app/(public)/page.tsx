@@ -15,32 +15,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HandHeart, ShieldCheck, Target, BookOpen, Stethoscope, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogClose
-} from '@/components/ui/dialog';
-import { useToast } from '@/hooks/use-toast';
-import { MapPin } from 'lucide-react';
-
 
 export default function PublicHomePage() {
   const [maalAmount, setMaalAmount] = useState('2500000');
   const [fitrahAmount, setFitrahAmount] = useState('45000');
-  const [activeZakatType, setActiveZakatType] = useState<'maal' | 'fitrah'>('maal');
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [muzakkiName, setMuzakkiName] = useState('');
-  const [muzakkiEmail, setMuzakkiEmail] = useState('');
-  const [muzakkiPhone, setMuzakkiPhone] = useState('');
-  const [muzakkiAddress, setMuzakkiAddress] = useState('');
-
   const router = useRouter();
-  const { toast } = useToast();
 
   const formatCurrency = (value: string | number) => {
     const num = Number(String(value).replace(/[^0-9]/g, ''));
@@ -63,7 +42,6 @@ export default function PublicHomePage() {
     const amount = type === 'maal' ? maalAmount : fitrahAmount;
     router.push(`/login?type=${type}&amount=${amount}`);
   }
-
 
   const QuickPickTab = ({
     amount,
