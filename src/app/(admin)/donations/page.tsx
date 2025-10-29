@@ -2,8 +2,14 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { RecentTransactions } from '@/components/dashboard/recent-transactions';
+import { useState } from 'react';
 
 export default function DonationsPage() {
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  const handleDataChange = () => {
+    setRefreshTrigger(prev => prev + 1);
+  }
 
   return (
     <Card>
@@ -12,7 +18,13 @@ export default function DonationsPage() {
         <CardDescription>Daftar transaksi zakat yang diterima dari pengunjung website publik.</CardDescription>
       </CardHeader>
       <CardContent>
-        <RecentTransactions publicOnly />
+        <RecentTransactions 
+            key={`donations-${refreshTrigger}`} 
+            publicOnly 
+            queryLimit={100} // Show more on this dedicated page
+            showAllLink={false}
+            onDelete={handleDataChange}
+        />
       </CardContent>
     </Card>
   );

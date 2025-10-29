@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
@@ -11,10 +11,11 @@ import {
   ChartLegend,
   ChartLegendContent,
 } from '@/components/ui/chart';
-import { subMonths, startOfMonth, format, isSameMonth } from 'date-fns';
+import { subMonths, format, isSameMonth } from 'date-fns';
 import { id } from 'date-fns/locale';
-import { sampleTransactions } from '@/lib/seed-data';
-import { Timestamp } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { collection, getDocs, Timestamp, query, where } from 'firebase/firestore';
+import { Loader2 } from 'lucide-react';
 
 
 const chartConfig = {
@@ -36,32 +37,59 @@ type Transaction = {
 };
 
 export function ZakatChart() {
-  const chartData = useMemo(() => {
-    const monthlyTotals = Array(6).fill(0).map((_, index) => {
-        const monthDate = subMonths(new Date(), 5 - index);
-        return {
-          date: format(monthDate, 'LLLL yyyy', { locale: id }),
-          'Zakat Maal': 0,
-          'Zakat Fitrah': 0,
+    const firestore = useFirestore();
+    const [chartData, setChartData] = useState<any[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchChartData = async () => {
+            if (!firestore) return;
+            setIsLoading(true);
+
+            const sixMonthsAgo = subMonths(new Date(), 5);
+            const monthlyTotals = Array(6).fill(0).map((_, index) => {
+                const monthDate = subMonths(new Date(), 5 - index);
+                return {
+                    date: format(monthDate, 'LLLL yyyy', { locale: id }),
+                    'Zakat Maal': 0,
+                    'Zakat Fitrah': 0,
+                };
+            });
+            
+            try {
+                const transactionsCollection = collection(firestore, 'zakat_transactions');
+                const q = query(
+                    transactionsCollection, 
+                    where('type', '==', 'Penerimaan'), 
+                    where('transactionDate', '>=', sixMonthsAgo)
+                );
+                const snapshot = await getDocs(q);
+
+                snapshot.forEach(doc => {
+                    const t = doc.data() as Transaction;
+                    if (t.transactionDate) {
+                        const transactionDate = t.transactionDate.toDate();
+                        const monthIndex = monthlyTotals.findIndex(month => isSameMonth(new Date(month.date), transactionDate));
+                        if (monthIndex !== -1) {
+                            if (t.zakatType === 'maal') {
+                                monthlyTotals[monthIndex]['Zakat Maal'] += t.amount;
+                            } else if (t.zakatType === 'fitrah') {
+                                monthlyTotals[monthIndex]['Zakat Fitrah'] += t.amount;
+                            }
+                        }
+                    }
+                });
+                
+                setChartData(monthlyTotals);
+            } catch (error) {
+                console.error("Failed to fetch chart data:", error);
+            } finally {
+                setIsLoading(false);
+            }
         };
-      });
 
-    sampleTransactions.forEach(t => {
-      if (t.transactionDate && t.type === 'Penerimaan') {
-        const transactionDate = t.transactionDate.toDate();
-        const monthIndex = monthlyTotals.findIndex(month => isSameMonth(new Date(month.date), transactionDate));
-        if (monthIndex !== -1) {
-           if (t.zakatType === 'maal') {
-              monthlyTotals[monthIndex]['Zakat Maal'] += t.amount;
-           } else if (t.zakatType === 'fitrah') {
-              monthlyTotals[monthIndex]['Zakat Fitrah'] += t.amount;
-           }
-        }
-      }
-    });
-
-    return monthlyTotals;
-  }, []);
+        fetchChartData();
+    }, [firestore]);
 
 
   const formatCurrency = (value: number) => {
@@ -76,30 +104,37 @@ export function ZakatChart() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-headline">Grafik Penerimaan Zakat (Data Internal)</CardTitle>
-        <CardDescription>Penerimaan Zakat 6 Bulan Terakhir (data internal)</CardDescription>
+        <CardTitle className="font-headline">Grafik Penerimaan Zakat</CardTitle>
+        <CardDescription>Penerimaan Zakat 6 Bulan Terakhir dari Firestore</CardDescription>
       </CardHeader>
       <CardContent>
-          <ChartContainer config={chartConfig} className="min-h-[300px] w-full">
-            <BarChart data={chartData} accessibilityLayer>
-              <CartesianGrid vertical={false} />
-              <XAxis
-                dataKey="date"
-                tickLine={false}
-                tickMargin={10}
-                axisLine={false}
-                tickFormatter={(value) => value.slice(0, 3)}
-              />
-              <YAxis tickFormatter={(value) => formatCurrency(Number(value))} />
-              <ChartTooltip
-                cursor={false}
-                content={<ChartTooltipContent indicator="dot" formatter={(value) => formatCurrency(Number(value))} />}
-              />
-              <ChartLegend content={<ChartLegendContent />} />
-              <Bar dataKey="Zakat Maal" fill="var(--color-Zakat Maal)" radius={4} />
-              <Bar dataKey="Zakat Fitrah" fill="var(--color-Zakat Fitrah)" radius={4} />
-            </BarChart>
-          </ChartContainer>
+          {isLoading ? (
+             <div className="flex items-center justify-center min-h-[300px] w-full">
+                <Loader2 className="mr-2 h-6 w-6 animate-spin text-primary" />
+                <span>Memuat data grafik...</span>
+            </div>
+          ) : (
+             <ChartContainer config={chartConfig} className="min-h-[300px] w-full">
+                <BarChart data={chartData} accessibilityLayer>
+                <CartesianGrid vertical={false} />
+                <XAxis
+                    dataKey="date"
+                    tickLine={false}
+                    tickMargin={10}
+                    axisLine={false}
+                    tickFormatter={(value) => value.slice(0, 3)}
+                />
+                <YAxis tickFormatter={(value) => formatCurrency(Number(value))} />
+                <ChartTooltip
+                    cursor={false}
+                    content={<ChartTooltipContent indicator="dot" formatter={(value) => formatCurrency(Number(value))} />}
+                />
+                <ChartLegend content={<ChartLegendContent />} />
+                <Bar dataKey="Zakat Maal" fill="var(--color-Zakat Maal)" radius={4} />
+                <Bar dataKey="Zakat Fitrah" fill="var(--color-Zakat Fitrah)" radius={4} />
+                </BarChart>
+            </ChartContainer>
+          )}
       </CardContent>
     </Card>
   );

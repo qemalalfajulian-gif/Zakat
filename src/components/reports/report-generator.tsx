@@ -1,39 +1,54 @@
 'use client';
 
-import { useMemo } from 'react';
-import { collection, query, where } from 'firebase/firestore';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useMemo, useState, useEffect } from 'react';
+import { collection, query, getDocs } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { FileText, Loader2 } from 'lucide-react';
-import { sampleTransactions } from '@/lib/seed-data';
 
 export function ReportGenerator() {
   const firestore = useFirestore();
-  const transactionsCollection = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'zakat_transactions');
+  const [report, setReport] = useState({ totalPenerimaan: 0, totalPenyaluran: 0, transactionCount: 0 });
+  const [isLoading, setIsLoading] = useState(true);
+  const [dataSource, setDataSource] = useState('Menginisialisasi...');
+
+  useEffect(() => {
+    const fetchReportData = async () => {
+      if (!firestore) return;
+      
+      setIsLoading(true);
+      setDataSource('Firestore');
+      
+      try {
+        const transactionsCollection = collection(firestore, 'zakat_transactions');
+        const snapshot = await getDocs(query(transactionsCollection));
+        
+        const calculatedReport = snapshot.docs.reduce(
+          (acc: any, doc: any) => {
+            const t = doc.data();
+            if (t.type === 'Penerimaan') {
+              acc.totalPenerimaan += t.amount;
+            } else if (t.type === 'Penyaluran') {
+              acc.totalPenyaluran += t.amount;
+            }
+            acc.transactionCount += 1;
+            return acc;
+          },
+          { totalPenerimaan: 0, totalPenyaluran: 0, transactionCount: 0 }
+        );
+        setReport(calculatedReport);
+      } catch (error) {
+        console.error("Failed to generate report from Firestore:", error);
+        setDataSource('Error');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    fetchReportData();
+
   }, [firestore]);
-  
-  // Baca dari data internal jika firestore belum siap atau sebagai fallback
-  const { data: transactions, isLoading } = useCollection(transactionsCollection);
 
-  const report = useMemo(() => {
-    const dataToProcess = transactions || sampleTransactions;
-    if (!dataToProcess) return { totalPenerimaan: 0, totalPenyaluran: 0, transactionCount: 0 };
-
-    return dataToProcess.reduce(
-      (acc: any, t: any) => {
-        if (t.type === 'Penerimaan') {
-          acc.totalPenerimaan += t.amount;
-        } else if (t.type === 'Penyaluran') {
-          acc.totalPenyaluran += t.amount;
-        }
-        acc.transactionCount += 1;
-        return acc;
-      },
-      { totalPenerimaan: 0, totalPenyaluran: 0, transactionCount: 0 }
-    );
-  }, [transactions]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {
@@ -42,8 +57,6 @@ export function ReportGenerator() {
       minimumFractionDigits: 0,
     }).format(amount);
   };
-  
-  const dataSource = transactions ? 'Firestore' : 'Data Internal';
 
   return (
     <Card>
@@ -58,7 +71,7 @@ export function ReportGenerator() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {isLoading && !transactions ? (
+        {isLoading ? (
           <div className="flex items-center justify-center gap-2 h-24">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
             <span className="text-muted-foreground">Memuat laporan...</span>

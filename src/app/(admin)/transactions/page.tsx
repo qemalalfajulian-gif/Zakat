@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
@@ -7,6 +8,12 @@ import Link from 'next/link';
 import { RecentTransactions } from '@/components/dashboard/recent-transactions';
 
 export default function TransactionsPage() {
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  const handleDataChange = () => {
+    setRefreshTrigger(prev => prev + 1);
+  }
+
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
@@ -22,7 +29,12 @@ export default function TransactionsPage() {
         </Button>
       </CardHeader>
       <CardContent>
-        <RecentTransactions />
+        <RecentTransactions 
+          key={refreshTrigger}
+          queryLimit={100} // Show all transactions
+          showAllLink={false}
+          onDelete={handleDataChange}
+        />
       </CardContent>
     </Card>
   );

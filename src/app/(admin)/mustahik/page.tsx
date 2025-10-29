@@ -43,6 +43,7 @@ export default function MustahikPage() {
   const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
   const firestore = useFirestore();
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const { control, register, handleSubmit, reset, formState: { errors } } = useForm<Mustahik>({
     resolver: zodResolver(MustahikSchema),
@@ -58,6 +59,8 @@ export default function MustahikPage() {
     }
     setOpen(true);
   };
+  
+  const forceRefresh = () => setRefreshTrigger(prev => prev + 1);
 
   const onSubmit = (data: Mustahik) => {
     if (!firestore) return;
@@ -75,6 +78,7 @@ export default function MustahikPage() {
     
     setIsSaving(false);
     setOpen(false);
+    forceRefresh(); // Force a refresh after a change
   };
 
   return (
@@ -91,7 +95,7 @@ export default function MustahikPage() {
           </Button>
         </CardHeader>
         <CardContent>
-            <MustahikList onEdit={handleDialogOpen} />
+            <MustahikList key={refreshTrigger} onEdit={handleDialogOpen} onDataChange={forceRefresh} />
         </CardContent>
       </Card>
 

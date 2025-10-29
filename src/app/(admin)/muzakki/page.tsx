@@ -38,6 +38,7 @@ export default function MuzakkiPage() {
   const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
   const firestore = useFirestore();
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<Muzakki>({
     resolver: zodResolver(MuzakkiSchema),
@@ -47,6 +48,8 @@ export default function MuzakkiPage() {
       phone: '',
     },
   });
+
+  const forceRefresh = () => setRefreshTrigger(prev => prev + 1);
 
   const handleDialogOpen = (muzakki: Muzakki | null) => {
     setEditingMuzakki(muzakki);
@@ -76,6 +79,7 @@ export default function MuzakkiPage() {
 
     setIsSaving(false);
     setOpen(false);
+    forceRefresh(); // Force a refresh
   };
 
 
@@ -93,7 +97,7 @@ export default function MuzakkiPage() {
           </Button>
         </CardHeader>
         <CardContent>
-            <MuzakkiList onEdit={handleDialogOpen} />
+            <MuzakkiList key={refreshTrigger} onEdit={handleDialogOpen} onDataChange={forceRefresh}/>
         </CardContent>
       </Card>
 

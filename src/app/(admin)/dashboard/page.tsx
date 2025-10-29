@@ -11,12 +11,15 @@ import { StatsCards } from '@/components/dashboard/stats-cards';
 import { ZakatChart } from '@/components/dashboard/zakat-chart';
 import { RecentTransactions } from '@/components/dashboard/recent-transactions';
 import { ReportGenerator } from '@/components/reports/report-generator';
+import { AiReportGenerator } from '@/components/reports/ai-report-generator';
+
 
 export default function DashboardPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
   const [isSeeding, setIsSeeding] = useState(true);
   const [seedingMessage, setSeedingMessage] = useState('Memeriksa dan menyiapkan database...');
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
     const autoSeed = async () => {
@@ -47,6 +50,10 @@ export default function DashboardPage() {
 
     autoSeed();
   }, [firestore, toast]);
+  
+  const handleDataChange = () => {
+    setRefreshTrigger(prev => prev + 1);
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -73,11 +80,23 @@ export default function DashboardPage() {
         </CardContent>
       </Card>
       
-      <ReportGenerator />
-      <StatsCards />
-      <ZakatChart />
+      <StatsCards key={`stats-${refreshTrigger}`} />
+      <ZakatChart key={`chart-${refreshTrigger}`} />
       <QuickActions />
-      <RecentTransactions />
+      <RecentTransactions key={`recent-${refreshTrigger}`} onDelete={handleDataChange} showAllLink />
+      
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-headline">Laporan Berbasis AI dari File</CardTitle>
+          <CardDescription>
+            Unggah file data (misalnya, XML) untuk menghasilkan laporan ringkas secara otomatis menggunakan AI.
+            AI akan mencoba menganalisis konten file untuk mengekstrak total penerimaan, penyaluran, dan jumlah transaksi.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <AiReportGenerator />
+        </CardContent>
+      </Card>
     </div>
   );
 }

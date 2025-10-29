@@ -1,29 +1,81 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
-import { sampleTransactions } from '@/lib/seed-data';
-import { Timestamp } from 'firebase/firestore';
-
+import { ArrowRight, MoreHorizontal, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { useFirestore } from '@/firebase';
+import { collection, getDocs, Timestamp, query, where, orderBy, limit as firestoreLimit } from 'firebase/firestore';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useToast } from '@/hooks/use-toast';
 
 export type Transaction = {
   id?: string;
   name: string;
   type: 'Penerimaan' | 'Penyaluran';
+  category: string;
   amount: number;
   transactionDate: Timestamp;
   source?: 'public' | 'internal';
+  muzakkiId?: string;
+  mustahikId?: string;
+  email?: string;
 };
 
-export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5 }) {
-  
-  const transactions: Transaction[] = sampleTransactions
-    .filter(t => publicOnly ? t.source === 'public' : true)
-    .slice(0, publicOnly ? undefined : queryLimit);
+export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, showAllLink = true, onDelete }) {
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const firestore = useFirestore();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const fetchTransactions = async () => {
+      if (!firestore) return;
+
+      try {
+        setIsLoading(true);
+        const transactionsCollection = collection(firestore, 'zakat_transactions');
+        const q = publicOnly 
+          ? query(transactionsCollection, where('source', '==', 'public'), orderBy('transactionDate', 'desc'))
+          : query(transactionsCollection, orderBy('transactionDate', 'desc'), firestoreLimit(queryLimit));
+        
+        const snapshot = await getDocs(q);
+        
+        const fetchedTransactions = snapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data() as Omit<Transaction, 'id'>
+        }));
+
+        setTransactions(fetchedTransactions);
+      } catch (err: any) {
+        setError('Gagal memuat transaksi. ' + err.message);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchTransactions();
+  }, [firestore, publicOnly, queryLimit]);
+
+  const handleDelete = (id: string) => {
+    if (!firestore) return;
+    const docRef = collection(firestore, 'zakat_transactions', id);
+    deleteDocumentNonBlocking(docRef);
+    setTransactions(prev => prev.filter(t => t.id !== id));
+    toast({
+      title: 'Berhasil',
+      description: 'Transaksi telah dihapus.',
+    });
+    if (onDelete) {
+      onDelete(id);
+    }
+  };
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {
@@ -33,12 +85,20 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5 }
     }).format(amount);
   };
   
+  const formatDate = (timestamp: Timestamp) => {
+    return timestamp.toDate().toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric'
+    });
+  }
+
   const getTypeLabel = (type: 'Penerimaan' | 'Penyaluran') => {
     return type === 'Penerimaan' ? 'Penerimaan' : 'Penyaluran';
   };
-
-  const cardTitle = publicOnly ? 'Donasi Publik Terkini (Data Internal)' : 'Transaksi Terkini (Data Internal)';
-  const cardDescription = publicOnly ? 'Contoh donasi yang diterima dari halaman publik.' : `Contoh ${queryLimit} transaksi zakat terakhir.`;
+  
+  const cardTitle = publicOnly ? 'Donasi Publik' : 'Transaksi Terkini';
+  const cardDescription = publicOnly ? 'Daftar donasi yang diterima dari halaman publik.' : `Menampilkan ${queryLimit} transaksi zakat terakhir.`;
 
   return (
     <Card>
@@ -47,7 +107,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5 }
           <CardTitle className="font-headline">{cardTitle}</CardTitle>
           <CardDescription>{cardDescription}</CardDescription>
         </div>
-        {!publicOnly && (
+        {showAllLink && !publicOnly && (
             <Button asChild variant="outline" size="sm">
               <Link href="/transactions">
                 Lihat Semua <ArrowRight className="ml-2 h-4 w-4" />
@@ -56,40 +116,89 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5 }
         )}
       </CardHeader>
       <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nama</TableHead>
-              <TableHead className="hidden sm:table-cell">Tipe</TableHead>
-              <TableHead className="text-right">Jumlah</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {transactions.length > 0 ? (
-              transactions.map((transaction, index) => (
-              <TableRow key={transaction.id || index}>
-                <TableCell>
-                  <div className="font-medium">{transaction.name || 'Tanpa Keterangan'}</div>
-                  <div className="text-sm text-muted-foreground md:hidden">{getTypeLabel(transaction.type)}</div>
-                </TableCell>
-                <TableCell className="hidden sm:table-cell">
-                  <Badge
-                    variant={transaction.type === 'Penerimaan' ? 'secondary' : 'destructive'}
-                    className="capitalize"
-                  >
-                    {getTypeLabel(transaction.type)}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right">{formatCurrency(transaction.amount)}</TableCell>
-              </TableRow>
-            ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={3} className="text-center h-24">Belum ada data.</TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+        {isLoading ? (
+             <div className="flex items-center justify-center h-24">
+                <Loader2 className="mr-2 h-6 w-6 animate-spin text-primary" />
+                <span>Memuat data transaksi...</span>
+            </div>
+        ) : error ? (
+            <div className="text-center text-destructive h-24 flex items-center justify-center">{error}</div>
+        ) : (
+            <Table>
+            <TableHeader>
+                <TableRow>
+                <TableHead>Nama & Tanggal</TableHead>
+                <TableHead className="hidden sm:table-cell">Tipe</TableHead>
+                <TableHead className="hidden lg:table-cell">Kategori</TableHead>
+                <TableHead className="text-right">Jumlah</TableHead>
+                {!publicOnly && <TableHead className="text-right">Aksi</TableHead>}
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {transactions.length > 0 ? (
+                transactions.map((transaction) => (
+                <TableRow key={transaction.id}>
+                    <TableCell>
+                    <div className="font-medium">{transaction.name || 'Hamba Allah'}</div>
+                    <div className="text-sm text-muted-foreground">
+                        {transaction.transactionDate ? formatDate(transaction.transactionDate) : 'Tanggal tidak tersedia'}
+                    </div>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                    <Badge
+                        variant={transaction.type === 'Penerimaan' ? 'secondary' : 'destructive'}
+                        className="capitalize"
+                    >
+                        {getTypeLabel(transaction.type)}
+                    </Badge>
+                    </TableCell>
+                    <TableCell className="hidden lg:table-cell">{transaction.category}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(transaction.amount)}</TableCell>
+                    {!publicOnly && (
+                      <TableCell className="text-right">
+                          <Popover>
+                              <PopoverTrigger asChild>
+                                  <Button variant="ghost" size="icon">
+                                      <MoreHorizontal className="h-4 w-4" />
+                                  </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-40">
+                                  <Button variant="ghost" className="w-full justify-start" disabled>
+                                      <Pencil className="mr-2 h-4 w-4" /> Edit
+                                  </Button>
+                                  <AlertDialog>
+                                      <AlertDialogTrigger asChild>
+                                          <Button variant="ghost" className="w-full justify-start text-destructive hover:text-destructive">
+                                              <Trash2 className="mr-2 h-4 w-4" /> Hapus
+                                          </Button>
+                                      </AlertDialogTrigger>
+                                      <AlertDialogContent>
+                                          <AlertDialogHeader>
+                                              <AlertDialogTitle>Anda yakin?</AlertDialogTitle>
+                                              <AlertDialogDescription>
+                                                  Tindakan ini akan menghapus data transaksi secara permanen.
+                                              </AlertDialogDescription>
+                                          </AlertDialogHeader>
+                                          <AlertDialogFooter>
+                                              <AlertDialogCancel>Batal</AlertDialogCancel>
+                                              <AlertDialogAction onClick={() => handleDelete(transaction.id!)}>Ya, Hapus</AlertDialogAction>
+                                          </AlertDialogFooter>
+                                      </AlertDialogContent>
+                                  </AlertDialog>
+                              </PopoverContent>
+                          </Popover>
+                      </TableCell>
+                    )}
+                </TableRow>
+                ))
+                ) : (
+                <TableRow>
+                    <TableCell colSpan={publicOnly ? 4 : 5} className="text-center h-24">Belum ada data transaksi.</TableCell>
+                </TableRow>
+                )}
+            </TableBody>
+            </Table>
+        )}
       </CardContent>
     </Card>
   );

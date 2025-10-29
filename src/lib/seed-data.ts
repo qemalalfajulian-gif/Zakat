@@ -1,4 +1,3 @@
-
 import { Timestamp, Firestore, collection, getDocs, writeBatch, doc } from 'firebase/firestore';
 
 export const sampleMuzakkis = [
@@ -28,8 +27,8 @@ export const sampleTransactions = [
 
 export async function seedDatabase(db: Firestore) {
   // Prevent seeding if data already exists
-  const transactionsCollection = collection(db, 'zakat_transactions');
-  const snapshot = await getDocs(transactionsCollection);
+  const transactionsCheckCollection = collection(db, 'zakat_transactions');
+  const snapshot = await getDocs(transactionsCheckCollection);
   if (!snapshot.empty) {
     throw new Error('Database already contains data. Seeding aborted.');
   }
@@ -51,6 +50,7 @@ export async function seedDatabase(db: Firestore) {
   });
 
   // Add Zakat Transactions
+  const transactionsCollection = collection(db, 'zakat_transactions');
   sampleTransactions.forEach(transaction => {
     const {id, ...trans} = transaction;
     const docRef = doc(transactionsCollection, id); // Use explicit ID
