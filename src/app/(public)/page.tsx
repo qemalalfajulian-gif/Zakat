@@ -60,87 +60,9 @@ export default function PublicHomePage() {
   };
   
   const handleTunaikanClick = (type: 'maal' | 'fitrah') => {
-    setActiveZakatType(type);
-    setIsFormOpen(true);
+    const amount = type === 'maal' ? maalAmount : fitrahAmount;
+    router.push(`/login?type=${type}&amount=${amount}`);
   }
-
-  const handleFormSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Here you would typically handle the form data, e.g., send it to a backend.
-    // For now, we'll just show a toast and redirect.
-     toast({
-      title: "Terima Kasih, " + muzakkiName + "!",
-      description: "Data Anda telah diterima. Silakan lanjutkan ke pembayaran.",
-    });
-
-    setIsFormOpen(false);
-    
-    // Reset form fields
-    setMuzakkiName('');
-    setMuzakkiEmail('');
-    setMuzakkiPhone('');
-    setMuzakkiAddress('');
-    
-    // Optionally, redirect to a payment gateway or confirmation page
-    // For now, we'll just log the data
-    const amount = activeZakatType === 'maal' ? maalAmount : fitrahAmount;
-    console.log({
-      name: muzakkiName,
-      email: muzakkiEmail,
-      phone: muzakkiPhone,
-      address: muzakkiAddress,
-      zakatType: activeZakatType,
-      amount: amount
-    });
-  }
-  
-    const handleTrackLocation = () => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const { latitude, longitude } = position.coords;
-          try {
-            // Using a free, no-key reverse geocoding service (Nominatim)
-            const response = await fetch(
-              `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
-            );
-            const data = await response.json();
-            if (data && data.display_name) {
-              setMuzakkiAddress(data.display_name);
-              toast({
-                title: 'Lokasi Ditemukan',
-                description: 'Alamat berhasil diambil dari lokasi Anda.',
-              });
-            } else {
-              throw new Error('Alamat tidak ditemukan.');
-            }
-          } catch (error) {
-            console.error('Error reverse geocoding:', error);
-            setMuzakkiAddress(`Lat: ${latitude}, Lon: ${longitude}`);
-            toast({
-              variant: 'destructive',
-              title: 'Gagal Mendapatkan Alamat',
-              description: 'Tidak dapat mengubah koordinat menjadi alamat. Koordinat disimpan.',
-            });
-          }
-        },
-        (error) => {
-          console.error('Error getting location:', error);
-          toast({
-            variant: 'destructive',
-            title: 'Gagal Mengakses Lokasi',
-            description: 'Pastikan Anda telah memberikan izin akses lokasi.',
-          });
-        }
-      );
-    } else {
-      toast({
-        variant: 'destructive',
-        title: 'Geolocation Tidak Didukung',
-        description: 'Browser Anda tidak mendukung fitur pelacakan lokasi.',
-      });
-    }
-  };
 
 
   const QuickPickTab = ({
@@ -191,7 +113,6 @@ export default function PublicHomePage() {
   };
 
   return (
-      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
         <div className="flex flex-col min-h-screen">
           <section className="w-full py-12 md:py-24 lg:py-32">
             <div className="container px-4 md:px-6">
@@ -366,12 +287,6 @@ export default function PublicHomePage() {
             </div>
           </section>
           
-          <section className="w-full py-12 md:py-16">
-            <div className="container text-center">
-               <Button size="lg" onClick={() => handleTunaikanClick('maal')}>Tunaikan Zakat Sekarang</Button>
-            </div>
-          </section>
-
 
         <footer className="flex flex-col gap-2 sm:flex-row py-6 w-full shrink-0 items-center px-4 md:px-6 border-t">
           <p className="text-xs text-muted-foreground">
@@ -393,50 +308,5 @@ export default function PublicHomePage() {
           </nav>
         </footer>
       </div>
-      <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Lengkapi Data Muzakki</DialogTitle>
-            <DialogDescription>
-              Silakan isi detail di bawah ini sebelum melanjutkan pembayaran {activeZakatType === 'fitrah' ? 'Zakat Fitrah' : 'Zakat Maal'}.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleFormSubmit}>
-            <div className="grid gap-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Nama Lengkap</Label>
-                <Input id="name" value={muzakkiName} onChange={(e) => setMuzakkiName(e.target.value)} placeholder="Nama Anda" required />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" value={muzakkiEmail} onChange={(e) => setMuzakkiEmail(e.target.value)} placeholder="email@contoh.com" required />
-              </div>
-               <div className="space-y-2">
-                <Label htmlFor="phone">No. Telepon</Label>
-                <Input id="phone" type="tel" value={muzakkiPhone} onChange={(e) => setMuzakkiPhone(e.target.value)} placeholder="08123456789" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="address">Alamat</Label>
-                <div className="flex items-center gap-2">
-                  <Input id="address" value={muzakkiAddress} onChange={(e) => setMuzakkiAddress(e.target.value)} placeholder="Alamat lengkap Anda" />
-                  <Button type="button" variant="outline" size="icon" onClick={handleTrackLocation}>
-                    <MapPin className="h-4 w-4" />
-                    <span className="sr-only">Lacak Lokasi</span>
-                  </Button>
-                </div>
-              </div>
-              <div className="mt-4 rounded-lg border bg-muted/50 p-4 text-center">
-                <p className="text-sm text-muted-foreground">Total {activeZakatType === 'fitrah' ? 'Zakat Fitrah' : 'Zakat Maal'}</p>
-                <p className="text-2xl font-bold text-primary">{formatCurrency(activeZakatType === 'maal' ? maalAmount : fitrahAmount)}</p>
-              </div>
-            </div>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="secondary">Batal</Button>
-              </DialogClose>
-              <Button type="submit">Lanjutkan Pembayaran</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-    </Dialog>
   );
 }

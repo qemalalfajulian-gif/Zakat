@@ -1,8 +1,7 @@
 'use client';
 
-import { PublicSidebar } from '@/components/layout/public-sidebar';
+import { useState } from 'react';
 import { PublicHeader } from '@/components/layout/public-header';
-import { SidebarProvider, SidebarInset, SidebarRail } from '@/components/ui/sidebar';
 
 export default function PublicLayout({
   children,
@@ -10,13 +9,9 @@ export default function PublicLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <SidebarProvider>
-        <PublicSidebar collapsible="icon" />
-        <SidebarRail />
-        <SidebarInset>
-          <PublicHeader />
-          <main className="flex-1">{children}</main>
-        </SidebarInset>
-    </SidebarProvider>
+    <div className="flex flex-col min-h-screen">
+      <PublicHeader />
+      <main className="flex-1">{children}</main>
+    </div>
   );
 }

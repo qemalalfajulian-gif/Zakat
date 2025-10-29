@@ -1,33 +1,99 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
-import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
-import { Building2 } from 'lucide-react';
+import { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Building2, Menu, X, HandHeart } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { useRouter } from 'next/navigation';
 
-const breadcrumbMap: { [key: string]: string } = {
-  '/': 'Selamat Datang',
-  '/about': 'Tentang Kami',
-  '/login': 'Lengkapi Data Diri',
-};
+const menuItems = [
+  { href: '/', label: 'Beranda' },
+  { href: '/about', label: 'Tentang Kami' },
+];
 
 export function PublicHeader() {
   const pathname = usePathname();
-  const pageTitle = breadcrumbMap[pathname] || 'SIMZAKAT';
-  const { isMobile, open } = useSidebar();
-  const showTrigger = isMobile || !open;
+  const router = useRouter();
+  const isMobile = useIsMobile();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const handleTunaikanClick = () => {
+    // This logic is simplified from the main page.
+    // It assumes a default action, e.g., opening the form for 'maal'.
+    router.push('/login?type=maal&amount=2500000');
+  }
+
+  const handleMobileLinkClick = (href: string) => {
+    router.push(href);
+    setIsMobileMenuOpen(false);
+  }
 
   return (
-    <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
-      <div className="flex items-center gap-4">
-        {showTrigger && <SidebarTrigger className="md:hidden" />}
-        <div className="flex items-center gap-2">
-            {!open && (
-                 <Link href="/" className="flex items-center gap-2 text-primary md:hidden">
-                    <Building2 className="h-6 w-6" />
-                 </Link>
-            )}
-            <h1 className="text-xl font-semibold font-headline">{pageTitle}</h1>
+    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <div className="container flex h-16 items-center">
+        <div className="mr-4 flex">
+          <Link href="/" className="mr-6 flex items-center space-x-2">
+            <Building2 className="h-6 w-6 text-primary" />
+            <span className="font-bold font-headline text-lg">SIMZAKAT</span>
+          </Link>
+          <nav className="hidden md:flex items-center space-x-6 text-sm font-medium">
+            {menuItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`transition-colors hover:text-foreground/80 ${
+                  pathname === item.href ? 'text-foreground' : 'text-foreground/60'
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <div className="flex flex-1 items-center justify-end">
+           <Button className="hidden md:flex" onClick={handleTunaikanClick}>
+            <HandHeart className="mr-2 h-4 w-4" />
+            Tunaikan Zakat
+          </Button>
+          <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" className="md:hidden">
+                <Menu className="h-5 w-5" />
+                <span className="sr-only">Buka Menu</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left">
+               <div className="flex flex-col h-full">
+                <div className="flex items-center justify-between p-4 border-b">
+                   <Link href="/" className="flex items-center space-x-2" onClick={() => setIsMobileMenuOpen(false)}>
+                      <Building2 className="h-6 w-6 text-primary" />
+                      <span className="font-bold font-headline text-lg">SIMZAKAT</span>
+                    </Link>
+                </div>
+                <nav className="flex-1 flex flex-col gap-4 p-4">
+                  {menuItems.map((item) => (
+                    <Button 
+                      key={item.href}
+                      variant={pathname === item.href ? "secondary" : "ghost"}
+                      className="justify-start text-base"
+                      onClick={() => handleMobileLinkClick(item.href)}
+                    >
+                      {item.label}
+                    </Button>
+                  ))}
+                </nav>
+                <div className="p-4 mt-auto border-t">
+                  <Button className="w-full" onClick={handleTunaikanClick}>
+                    <HandHeart className="mr-2 h-4 w-4" />
+                    Tunaikan Zakat
+                  </Button>
+                </div>
+               </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </div>
     </header>
