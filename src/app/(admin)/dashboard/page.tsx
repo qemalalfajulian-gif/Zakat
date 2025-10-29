@@ -10,6 +10,7 @@ import { Database, Sparkles, CheckCircle } from 'lucide-react';
 import { StatsCards } from '@/components/dashboard/stats-cards';
 import { ZakatChart } from '@/components/dashboard/zakat-chart';
 import { RecentTransactions } from '@/components/dashboard/recent-transactions';
+import { ReportGenerator } from '@/components/reports/report-generator';
 
 export default function DashboardPage() {
   const firestore = useFirestore();
@@ -71,7 +72,8 @@ export default function DashboardPage() {
           </div>
         </CardContent>
       </Card>
-
+      
+      <ReportGenerator />
       <StatsCards />
       <ZakatChart />
       <QuickActions />

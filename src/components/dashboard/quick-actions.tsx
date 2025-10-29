@@ -30,9 +30,9 @@ export function QuickActions() {
           </Link>
         </Button>
         <Button asChild variant="outline" size="lg" className="h-auto py-4 flex flex-col gap-2 transition-transform hover:scale-105">
-          <Link href="/reports">
+          <Link href="/settings">
             <PlusCircle className="h-8 w-8 text-accent" />
-            <span className="text-sm font-semibold text-center">Lihat Laporan</span>
+            <span className="text-sm font-semibold text-center">Pengaturan</span>
           </Link>
         </Button>
       </CardContent>
