@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowRight, ShieldCheck, HandCoins, HeartHandshake, Target, Zap } from 'lucide-react';
+import { ArrowRight, ShieldCheck, HandCoins, Target, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Input } from '@/components/ui/input';
@@ -77,11 +77,19 @@ export default function PublicHomePage() {
   
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      <header className="sticky top-0 z-50 flex h-16 items-center justify-between border-b bg-background/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
+       <header className="sticky top-0 z-50 flex h-16 items-center justify-between border-b bg-background/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
           <HandCoins className="h-8 w-8 text-primary" />
           <h1 className="font-headline text-2xl font-bold text-primary">SIMZAKAT</h1>
         </div>
+        <nav className="hidden items-center gap-6 text-sm font-medium md:flex">
+          <Link href="/" className="transition-colors hover:text-foreground/80 text-foreground">
+            Beranda
+          </Link>
+          <Link href="/about" className="transition-colors hover:text-foreground/80 text-foreground/60">
+            Tentang Kami
+          </Link>
+        </nav>
       </header>
 
       <main className="flex-1">
