@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth, useUser } from '@/firebase';
 import { updateProfile, signOut } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
-import { Upload, ShieldCheck } from 'lucide-react';
+import { Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export default function SettingsPage() {
@@ -21,7 +21,6 @@ export default function SettingsPage() {
   const [displayName, setDisplayName] = useState('');
   const [photoURL, setPhotoURL] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const [isClaimingAdmin, setIsClaimingAdmin] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -69,34 +68,6 @@ export default function SettingsPage() {
       setIsSaving(false);
     }
   };
-
-  const handleClaimAdmin = async () => {
-    if (!user) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Anda harus login untuk melakukan ini.' });
-        return;
-    }
-    setIsClaimingAdmin(true);
-    
-    // In a real app, you would call a Cloud Function here to set the custom claim.
-    // For this prototype, we simulate the process.
-    console.log(`Simulating setting admin claim for user: ${user.uid}`);
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    toast({
-        title: 'Berhasil! Tindakan Diperlukan',
-        description: 'Peran admin telah diberikan. Anda akan logout secara otomatis. Silakan login kembali untuk menerapkan perubahan.',
-    });
-
-    setTimeout(async () => {
-        if(auth) {
-            await signOut(auth);
-            router.push('/admin-login');
-        }
-    }, 4000);
-
-    setIsClaimingAdmin(false);
-  };
-
 
   if (isUserLoading) {
     return (
@@ -152,28 +123,6 @@ export default function SettingsPage() {
             <Button onClick={handleSave} disabled={isSaving}>
               {isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}
             </Button>
-          </CardContent>
-        </Card>
-
-        <Card className="border-accent">
-          <CardHeader>
-            <CardTitle className="font-headline flex items-center gap-2">
-                <ShieldCheck className="h-6 w-6 text-accent"/>
-                Pengaturan Akses Admin
-            </CardTitle>
-            <CardDescription>
-              Ini adalah tindakan satu kali untuk memberikan hak akses admin penuh pada akun Anda saat ini.
-              Setelah mengklik, Anda akan diminta untuk logout dan login kembali untuk menerapkan perubahan.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button variant="outline" onClick={handleClaimAdmin} disabled={isClaimingAdmin}>
-               <ShieldCheck className="mr-2 h-4 w-4"/>
-              {isClaimingAdmin ? 'Memproses...' : 'Aktifkan Akses Admin Penuh'}
-            </Button>
-            <p className="text-xs text-muted-foreground mt-2">
-                Tindakan ini akan mensimulasikan penetapan "Custom Claim" admin pada akun Firebase Anda.
-            </p>
           </CardContent>
         </Card>
       </div>
