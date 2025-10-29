@@ -12,7 +12,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Building2, HandHeart, ShieldCheck, Target, MapPin, BookOpen, Stethoscope, Briefcase } from 'lucide-react';
+import { HandHeart, ShieldCheck, Target, BookOpen, Stethoscope, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 

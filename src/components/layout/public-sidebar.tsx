@@ -27,8 +27,6 @@ export function PublicSidebar() {
 
 
   const isActive = (href: string) => {
-    // Special check for /login paths
-    if (href.startsWith('/login') && pathname.startsWith('/login')) return true;
     return pathname === href;
   };
 
@@ -65,7 +63,7 @@ export function PublicSidebar() {
             <SidebarMenuItem>
                 <SidebarMenuButton
                     asChild
-                    isActive={isActive('/admin-login')}
+                    isActive={pathname.startsWith('/admin-login')}
                     tooltip="Admin Login"
                     onClick={() => handleMenuClick('/admin-login')}
                 >

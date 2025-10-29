@@ -9,23 +9,15 @@ export default function PublicLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-
-  // As there is now a dedicated /admin-login page, we dont render public layout for it
-  const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
-  if(pathname === '/admin-login') {
-    return <>{children}</>;
-  }
-
-
   return (
-    <div className="bg-background text-foreground">
-      <SidebarProvider>
+    <SidebarProvider>
+      <div className="bg-background text-foreground">
         <PublicSidebar />
         <SidebarInset>
           <PublicHeader />
           <main className="flex-1">{children}</main>
         </SidebarInset>
-      </SidebarProvider>
-    </div>
+      </div>
+    </SidebarProvider>
   );
 }

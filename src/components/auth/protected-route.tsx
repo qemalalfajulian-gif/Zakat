@@ -20,12 +20,14 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!isUserLoading && !user && protectedRoutes.some(p => pathname.startsWith(p))) {
+    const isProtected = protectedRoutes.some(p => pathname.startsWith(p));
+    if (!isUserLoading && !user && isProtected) {
       router.push('/admin-login');
     }
   }, [user, isUserLoading, router, pathname]);
 
-  if (isUserLoading && protectedRoutes.some(p => pathname.startsWith(p))) {
+  const isProtected = protectedRoutes.some(p => pathname.startsWith(p));
+  if (isUserLoading && isProtected) {
     return (
         <div className="flex h-screen items-center justify-center">
             <div className="text-center">

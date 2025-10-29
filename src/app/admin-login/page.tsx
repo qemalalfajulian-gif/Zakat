@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Building2 } from 'lucide-react';
-import { useAuth, useUser, initiateEmailSignIn } from '@/firebase';
+import { useAuth, useUser, signInWithEmailAndPassword } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
@@ -29,31 +29,27 @@ export default function LoginPage() {
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // Non-blocking sign-in
-    initiateEmailSignIn(auth, email, password);
-    
-    // We don't await here. The onAuthStateChanged listener will handle redirection.
-    // To give feedback, we can show a loading state briefly or navigate optimistically.
-    // For now, we'll rely on the useEffect to redirect.
-    // To handle potential errors, we should listen for auth errors globally
-    // or use a different mechanism if specific error handling per-page is needed.
-    // A simple timeout can prevent the button from being permanently disabled on error.
-    setTimeout(() => {
-      // Check if still on login page after a delay, maybe show error.
-      if (window.location.pathname.startsWith('/admin-login')) { 
-         setIsLoading(false);
-         // The global auth listener will still handle success,
-         // but if it fails, the user is still on the login page.
-         // We can show a generic error.
-         if(!user) {
-          toast({
-            variant: 'destructive',
-            title: 'Login Gagal',
-            description: 'Email atau password salah.',
-          });
-         }
-      }
-    }, 2000); // 2-second delay
+
+    signInWithEmailAndPassword(auth, email, password)
+      .then((userCredential) => {
+        // Successful login, the useEffect will handle the redirect.
+        // No need to do anything here.
+      })
+      .catch((error) => {
+        // Handle login errors
+        let description = 'Email atau password salah.';
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+          description = 'Kombinasi email dan password tidak ditemukan.';
+        } else if (error.code === 'auth/too-many-requests') {
+          description = 'Terlalu banyak upaya login. Silakan coba lagi nanti.';
+        }
+        toast({
+          variant: 'destructive',
+          title: 'Login Gagal',
+          description: description,
+        });
+        setIsLoading(false); // Stop loading on error
+      });
   };
   
   if (isUserLoading || user) {

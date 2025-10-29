@@ -36,7 +36,7 @@ export function Header() {
 
   const handleLogout = async () => {
     await signOut(auth);
-    router.push('/login');
+    router.push('/admin-login');
   };
   
   const getInitials = (name?: string | null) => {
