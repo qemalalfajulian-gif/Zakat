@@ -82,11 +82,6 @@ export default function PublicHomePage() {
           <HandCoins className="h-8 w-8 text-primary" />
           <h1 className="font-headline text-2xl font-bold text-primary">SIMZAKAT</h1>
         </div>
-        <Button asChild>
-          <Link href="/login">
-            Masuk <ArrowRight className="ml-2 h-4 w-4" />
-          </Link>
-        </Button>
       </header>
 
       <main className="flex-1">
