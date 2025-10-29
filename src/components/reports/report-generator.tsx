@@ -2,14 +2,14 @@
 
 import { useMemo } from 'react';
 import { collection, query, where } from 'firebase/firestore';
-import { useCollection, useFirestore } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { FileText, Loader2 } from 'lucide-react';
 import { sampleTransactions } from '@/lib/seed-data';
 
 export function ReportGenerator() {
   const firestore = useFirestore();
-  const transactionsCollection = useMemo(() => {
+  const transactionsCollection = useMemoFirebase(() => {
     if (!firestore) return null;
     return collection(firestore, 'zakat_transactions');
   }, [firestore]);
@@ -22,7 +22,7 @@ export function ReportGenerator() {
     if (!dataToProcess) return { totalPenerimaan: 0, totalPenyaluran: 0, transactionCount: 0 };
 
     return dataToProcess.reduce(
-      (acc, t: any) => {
+      (acc: any, t: any) => {
         if (t.type === 'Penerimaan') {
           acc.totalPenerimaan += t.amount;
         } else if (t.type === 'Penyaluran') {
@@ -58,7 +58,7 @@ export function ReportGenerator() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
+        {isLoading && !transactions ? (
           <div className="flex items-center justify-center gap-2 h-24">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
             <span className="text-muted-foreground">Memuat laporan...</span>
