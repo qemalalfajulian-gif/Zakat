@@ -11,10 +11,13 @@ import { useAuth, useUser, signInWithEmailAndPassword, useFirestore } from '@/fi
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const auth = useAuth();
   const firestore = useFirestore();
@@ -37,37 +40,72 @@ export default function LoginPage() {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const loggedInUser = userCredential.user;
 
-      // Check if user profile exists in 'users' collection
       const userDocRef = doc(firestore, 'users', loggedInUser.uid);
       const userDoc = await getDoc(userDocRef);
 
       if (!userDoc.exists()) {
-        // Create user profile if it doesn't exist
         await setDoc(userDocRef, {
           email: loggedInUser.email,
           displayName: loggedInUser.displayName || loggedInUser.email?.split('@')[0],
           photoURL: loggedInUser.photoURL || '',
-          role: 'Admin', // Default role for new admin logins
+          role: 'Admin',
           createdAt: serverTimestamp(),
         });
       }
-      // Successful login, the useEffect will handle the redirect.
     } catch (error: any) {
-      // Handle login errors
-      let description = 'Email atau password salah.';
+      handleAuthError(error, 'Login');
+    } finally {
+        setIsLoading(false);
+    }
+  };
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (password !== confirmPassword) {
+      toast({ variant: 'destructive', title: 'Pendaftaran Gagal', description: 'Password dan konfirmasi password tidak cocok.' });
+      return;
+    }
+    if (!auth || !firestore) return;
+    setIsLoading(true);
+
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const newUser = userCredential.user;
+
+      await setDoc(doc(firestore, 'users', newUser.uid), {
+        email: newUser.email,
+        displayName: newUser.email?.split('@')[0],
+        photoURL: '',
+        role: 'Admin',
+        createdAt: serverTimestamp(),
+      });
+      
+      toast({ title: 'Pendaftaran Berhasil', description: 'Anda akan dialihkan ke dasbor.' });
+      // The useEffect will handle the redirect
+    } catch (error: any) {
+      handleAuthError(error, 'Pendaftaran');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAuthError = (error: any, type: 'Login' | 'Pendaftaran') => {
+      let description = 'Terjadi kesalahan. Silakan coba lagi.';
       if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
         description = 'Kombinasi email dan password tidak ditemukan.';
       } else if (error.code === 'auth/too-many-requests') {
-        description = 'Terlalu banyak upaya login. Silakan coba lagi nanti.';
+        description = 'Terlalu banyak upaya. Silakan coba lagi nanti.';
+      } else if (error.code === 'auth/email-already-in-use') {
+          description = 'Email ini sudah terdaftar. Silakan login.';
+      } else if (error.code === 'auth/weak-password') {
+          description = 'Password terlalu lemah. Gunakan minimal 6 karakter.';
       }
       toast({
         variant: 'destructive',
-        title: 'Login Gagal',
+        title: `${type} Gagal`,
         description: description,
       });
-      setIsLoading(false); // Stop loading on error
-    }
-  };
+  }
   
   if (isUserLoading || user) {
     return (
@@ -87,36 +125,82 @@ export default function LoginPage() {
             <Building2 className="h-8 w-8" />
             <span className="font-headline text-2xl font-semibold">SIMZAKAT</span>
           </Link>
-          <CardTitle className="font-headline text-2xl">Admin Login</CardTitle>
-          <CardDescription>Silakan login untuk masuk ke dasbor.</CardDescription>
+          <CardTitle className="font-headline text-2xl">Dasbor Admin</CardTitle>
+          <CardDescription>Login atau daftar untuk mengelola sistem.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="admin@simzakat.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? 'Loading...' : 'Login'}
-            </Button>
-          </form>
+          <Tabs defaultValue="login">
+            <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="login">Login</TabsTrigger>
+                <TabsTrigger value="register">Daftar</TabsTrigger>
+            </TabsList>
+            <TabsContent value="login">
+                <form onSubmit={handleLogin} className="space-y-4 pt-4">
+                    <div className="space-y-2">
+                    <Label htmlFor="login-email">Email</Label>
+                    <Input
+                        id="login-email"
+                        type="email"
+                        placeholder="admin@simzakat.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                    />
+                    </div>
+                    <div className="space-y-2">
+                    <Label htmlFor="login-password">Password</Label>
+                    <Input
+                        id="login-password"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                    />
+                    </div>
+                    <Button type="submit" className="w-full" disabled={isLoading}>
+                    {isLoading ? 'Loading...' : 'Login'}
+                    </Button>
+                </form>
+            </TabsContent>
+            <TabsContent value="register">
+                <form onSubmit={handleRegister} className="space-y-4 pt-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="register-email">Email</Label>
+                        <Input
+                            id="register-email"
+                            type="email"
+                            placeholder="email.baru@simzakat.com"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            required
+                        />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="register-password">Password</Label>
+                        <Input
+                            id="register-password"
+                            type="password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                        />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="confirm-password">Konfirmasi Password</Label>
+                        <Input
+                            id="confirm-password"
+                            type="password"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            required
+                        />
+                    </div>
+                    <Button type="submit" className="w-full" disabled={isLoading}>
+                    {isLoading ? 'Mendaftarkan...' : 'Daftar Akun Baru'}
+                    </Button>
+                </form>
+            </TabsContent>
+          </Tabs>
         </CardContent>
       </Card>
     </div>
