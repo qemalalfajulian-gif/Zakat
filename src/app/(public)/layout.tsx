@@ -1,8 +1,8 @@
 'use client';
 
-import { useUser } from '@/firebase';
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { PublicSidebar } from '@/components/layout/public-sidebar';
+import { PublicHeader } from '@/components/layout/public-header';
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 
 export default function PublicLayout({
   children,
@@ -11,8 +11,14 @@ export default function PublicLayout({
 }>) {
 
   return (
-      <div className="bg-background text-foreground">
-        {children}
-      </div>
+    <div className="bg-background text-foreground">
+      <SidebarProvider>
+        <PublicSidebar />
+        <SidebarInset>
+          <PublicHeader />
+          <main className="flex-1">{children}</main>
+        </SidebarInset>
+      </SidebarProvider>
+    </div>
   );
 }

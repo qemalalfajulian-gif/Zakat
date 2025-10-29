@@ -162,24 +162,6 @@ export default function PublicHomePage() {
   return (
     <Dialog open={openDialog} onOpenChange={setOpenDialog}>
       <div className="flex flex-col min-h-screen">
-        <header className="sticky top-0 z-50 flex h-16 items-center justify-between border-b bg-background/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2">
-            <Building2 className="h-7 w-7 text-primary" />
-            <h1 className="font-headline text-xl font-bold text-foreground">
-              SIMZAKAT
-            </h1>
-          </div>
-          <nav className="hidden items-center gap-6 text-sm font-medium md:flex">
-            <Link
-              href="/about"
-              className="text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Tentang Kami
-            </Link>
-          </nav>
-        </header>
-
-        <main className="flex-1">
           <section className="w-full py-12 md:py-24 lg:py-32">
             <div className="container px-4 md:px-6">
               <div className="grid gap-6 lg:grid-cols-[1fr_400px] lg:gap-12 xl:grid-cols-[1fr_600px]">
@@ -305,7 +287,6 @@ export default function PublicHomePage() {
               </div>
             </div>
           </section>
-        </main>
 
         <footer className="flex flex-col gap-2 sm:flex-row py-6 w-full shrink-0 items-center px-4 md:px-6 border-t">
           <p className="text-xs text-muted-foreground">

@@ -1,35 +1,12 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Building2, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 export default function AboutPage() {
   return (
     <div className="flex flex-col min-h-screen">
-       <header className="sticky top-0 z-50 flex h-16 items-center justify-between border-b bg-background/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
-        <div className="flex items-center gap-2">
-          <Building2 className="h-7 w-7 text-primary" />
-          <h1 className="font-headline text-xl font-bold text-foreground">
-            SIMZAKAT
-          </h1>
-        </div>
-         <nav className="flex items-center gap-6 text-sm font-medium">
-          <Link
-            href="/"
-            className="text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Beranda
-          </Link>
-        </nav>
-      </header>
-       <main className="flex-1">
+      <main className="flex-1">
         <div className="container px-4 md:px-6 py-12 md:py-24 lg:py-32">
           <div className="mx-auto max-w-3xl">
-             <div className="mb-8">
-               <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">
-                  <ArrowLeft className="h-4 w-4" />
-                  Kembali ke Beranda
-               </Link>
-             </div>
             <div className="space-y-6">
               <h1 className="text-4xl font-bold font-headline tracking-tighter sm:text-5xl">Tentang SIMZAKAT Digital</h1>
               <p className="text-lg text-muted-foreground">
@@ -54,7 +31,7 @@ export default function AboutPage() {
           </div>
         </div>
       </main>
-       <footer className="flex flex-col gap-2 sm:flex-row py-6 w-full shrink-0 items-center px-4 md:px-6 border-t">
+      <footer className="flex flex-col gap-2 sm:flex-row py-6 w-full shrink-0 items-center px-4 md:px-6 border-t">
         <p className="text-xs text-muted-foreground">&copy; 2024 SIMZAKAT Digital. All rights reserved.</p>
         <nav className="sm:ml-auto flex gap-4 sm:gap-6">
           <Link href="#" className="text-xs hover:underline underline-offset-4">
