@@ -29,6 +29,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, doc, setDoc, addDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const MuzakkiSchema = z.object({
   id: z.string().optional(),
@@ -55,10 +56,12 @@ export default function MuzakkiPage() {
     },
   });
 
-  // Data fetching is disabled to prevent permission errors.
-  const muzakkiData: Muzakki[] = [];
-  const isLoading = false;
-  const error = null;
+  const muzakkiQuery = useMemoFirebase(
+    () => firestore ? query(collection(firestore, 'muzakkis'), orderBy('name', 'asc')) : null,
+    [firestore]
+  );
+  const { data: muzakkiData, isLoading, error } = useCollection<Muzakki>(muzakkiQuery);
+
 
   const handleDialogOpen = (muzakki: Muzakki | null) => {
     setEditingMuzakki(muzakki);
@@ -70,44 +73,33 @@ export default function MuzakkiPage() {
     setOpen(true);
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = (id: string) => {
     if (!firestore || !id) return;
-    try {
-      await deleteDoc(doc(firestore, 'muzakkis', id));
-      toast({
-        title: 'Muzakki Dihapus',
-        description: 'Data muzakki telah berhasil dihapus.',
-      });
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Gagal Menghapus',
-        description: 'Terjadi kesalahan saat menghapus data.',
-      });
-    }
+    deleteDocumentNonBlocking(doc(firestore, 'muzakkis', id));
+    toast({
+      title: 'Muzakki Dihapus',
+      description: 'Data muzakki telah berhasil dihapus.',
+    });
   };
 
-  const onSubmit = async (data: Muzakki) => {
+  const onSubmit = (data: Muzakki) => {
     if (!firestore) return;
     setIsSaving(true);
-    try {
-      if (editingMuzakki?.id) {
-        // Update
-        const docRef = doc(firestore, 'muzakkis', editingMuzakki.id);
-        await setDoc(docRef, data, { merge: true });
-        toast({ title: 'Berhasil', description: 'Data muzakki berhasil diperbarui.' });
-      } else {
-        // Create
-        const muzakkiCollection = collection(firestore, 'muzakkis');
-        await addDoc(muzakkiCollection, { ...data, createdAt: serverTimestamp() });
-        toast({ title: 'Berhasil', description: 'Muzakki baru berhasil ditambahkan.' });
-      }
-      setOpen(false);
-    } catch (e: any) {
-      toast({ variant: 'destructive', title: 'Gagal Menyimpan', description: e.message });
-    } finally {
-      setIsSaving(false);
+    
+    if (editingMuzakki?.id) {
+      // Update
+      const docRef = doc(firestore, 'muzakkis', editingMuzakki.id);
+      setDocumentNonBlocking(docRef, data, { merge: true });
+      toast({ title: 'Berhasil', description: 'Data muzakki berhasil diperbarui.' });
+    } else {
+      // Create
+      const muzakkiCollection = collection(firestore, 'muzakkis');
+      addDocumentNonBlocking(muzakkiCollection, { ...data, createdAt: serverTimestamp() });
+      toast({ title: 'Berhasil', description: 'Muzakki baru berhasil ditambahkan.' });
     }
+
+    setIsSaving(false);
+    setOpen(false);
   };
 
   const renderSkeleton = () => (
@@ -163,9 +155,9 @@ export default function MuzakkiPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                             <DropdownMenuItem disabled>
+                             <DropdownMenuItem onClick={() => handleDialogOpen(m)}>
                               <Pencil className="mr-2 h-4 w-4" />
-                              Edit (Dinonaktifkan)
+                              Edit
                             </DropdownMenuItem>
                             <AlertDialogTrigger asChild>
                               <DropdownMenuItem className="text-destructive focus:text-destructive">
@@ -240,5 +232,3 @@ export default function MuzakkiPage() {
     </Dialog>
   );
 }
-
-    

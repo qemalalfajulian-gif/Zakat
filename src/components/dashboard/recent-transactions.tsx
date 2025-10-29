@@ -7,20 +7,34 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy, limit, Timestamp } from 'firebase/firestore';
 
 export type Transaction = {
   id: string;
   name: string;
   type: 'Penerimaan' | 'Penyaluran';
   amount: number;
-  transactionDate: {
-    toDate: () => Date;
-  };
+  transactionDate: Timestamp;
 };
 
 export function RecentTransactions() {
-  const transactions: Transaction[] = []; // Using empty static data
-  const isLoading = false;
+  const firestore = useFirestore();
+
+  const recentTransactionsQuery = useMemoFirebase(
+    () => {
+      if (!firestore) return null;
+      return query(
+        collection(firestore, 'zakat_transactions'),
+        orderBy('transactionDate', 'desc'),
+        limit(5)
+      );
+    },
+    [firestore]
+  );
+  
+  const { data: transactions, isLoading } = useCollection<Transaction>(recentTransactionsQuery);
+
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {

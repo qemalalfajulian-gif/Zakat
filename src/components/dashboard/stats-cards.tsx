@@ -1,11 +1,54 @@
 'use client';
 
+import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, HeartHandshake, ArrowDown, ArrowUp } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
+
+type Transaction = {
+  type: 'Penerimaan' | 'Penyaluran';
+  amount: number;
+};
 
 export function StatsCards() {
-  const isLoading = false; // Data is now static, so not loading.
+  const firestore = useFirestore();
+
+  const transactionsQuery = useMemoFirebase(
+    () => firestore ? collection(firestore, 'zakat_transactions') : null,
+    [firestore]
+  );
+  const { data: transactionsData, isLoading: transactionsLoading } = useCollection<Transaction>(transactionsQuery);
+
+  const muzakkiQuery = useMemoFirebase(
+    () => firestore ? collection(firestore, 'muzakkis') : null,
+    [firestore]
+  );
+  const { data: muzakkiData, isLoading: muzakkiLoading } = useCollection(muzakkiQuery);
+
+  const mustahikQuery = useMemoFirebase(
+    () => firestore ? collection(firestore, 'mustahiks') : null,
+    [firestore]
+  );
+  const { data: mustahikData, isLoading: mustahikLoading } = useCollection(mustahikQuery);
+  
+  const isLoading = transactionsLoading || muzakkiLoading || mustahikLoading;
+
+  const { totalPenerimaan, totalPenyaluran } = useMemo(() => {
+    if (!transactionsData) return { totalPenerimaan: 0, totalPenyaluran: 0 };
+    return transactionsData.reduce((acc, curr) => {
+      if (curr.type === 'Penerimaan') {
+        acc.totalPenerimaan += curr.amount;
+      } else if (curr.type === 'Penyaluran') {
+        acc.totalPenyaluran += curr.amount;
+      }
+      return acc;
+    }, { totalPenerimaan: 0, totalPenyaluran: 0 });
+  }, [transactionsData]);
+
+  const muzakkiCount = useMemo(() => muzakkiData?.length ?? 0, [muzakkiData]);
+  const mustahikCount = useMemo(() => mustahikData?.length ?? 0, [mustahikData]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {
@@ -14,11 +57,6 @@ export function StatsCards() {
       minimumFractionDigits: 0,
     }).format(amount);
   };
-
-  const totalPenerimaan = 0;
-  const totalPenyaluran = 0;
-  const muzakkiCount = 0;
-  const mustahikCount = 0;
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

@@ -29,8 +29,9 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, doc, setDoc, addDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, orderBy, doc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const mustahikCategories = [
     'Fakir', 'Miskin', 'Amil', 'Mualaf', 'Riqab', 'Gharimin', 'Fisabilillah', 'Ibnu Sabil'
@@ -73,35 +74,28 @@ export default function MustahikPage() {
     setOpen(true);
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = (id: string) => {
     if (!firestore || !id) return;
-    try {
-      await deleteDoc(doc(firestore, 'mustahiks', id));
-      toast({ title: 'Mustahik Dihapus', description: 'Data mustahik telah berhasil dihapus.' });
-    } catch (e) {
-      toast({ variant: 'destructive', title: 'Gagal Menghapus', description: 'Terjadi kesalahan saat menghapus data.' });
-    }
+    deleteDocumentNonBlocking(doc(firestore, 'mustahiks', id));
+    toast({ title: 'Mustahik Dihapus', description: 'Data mustahik telah berhasil dihapus.' });
   };
 
-  const onSubmit = async (data: Mustahik) => {
+  const onSubmit = (data: Mustahik) => {
     if (!firestore) return;
     setIsSaving(true);
-    try {
-      if (editingMustahik?.id) {
-        const docRef = doc(firestore, 'mustahiks', editingMustahik.id);
-        await setDoc(docRef, data, { merge: true });
-        toast({ title: 'Berhasil', description: 'Data mustahik berhasil diperbarui.' });
-      } else {
-        const mustahikCollection = collection(firestore, 'mustahiks');
-        await addDoc(mustahikCollection, { ...data, createdAt: serverTimestamp() });
-        toast({ title: 'Berhasil', description: 'Mustahik baru berhasil ditambahkan.' });
-      }
-      setOpen(false);
-    } catch (e: any) {
-      toast({ variant: 'destructive', title: 'Gagal Menyimpan', description: e.message });
-    } finally {
-      setIsSaving(false);
+
+    if (editingMustahik?.id) {
+      const docRef = doc(firestore, 'mustahiks', editingMustahik.id);
+      setDocumentNonBlocking(docRef, data, { merge: true });
+      toast({ title: 'Berhasil', description: 'Data mustahik berhasil diperbarui.' });
+    } else {
+      const mustahikCollection = collection(firestore, 'mustahiks');
+      addDocumentNonBlocking(mustahikCollection, { ...data, createdAt: serverTimestamp() });
+      toast({ title: 'Berhasil', description: 'Mustahik baru berhasil ditambahkan.' });
     }
+    
+    setIsSaving(false);
+    setOpen(false);
   };
   
   const renderSkeleton = () => (

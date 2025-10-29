@@ -9,12 +9,15 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import { useFirestore, addDocumentNonBlocking } from '@/firebase';
+import { collection, serverTimestamp } from 'firebase/firestore';
 
 export default function NewTransactionPage() {
   const [zakatType, setZakatType] = useState<'fitrah' | 'maal'>('maal');
   const [amount, setAmount] = useState('');
   const { toast } = useToast();
   const router = useRouter();
+  const firestore = useFirestore();
 
   const formatCurrency = (value: string) => {
     if (!value) return '';
@@ -34,10 +37,38 @@ export default function NewTransactionPage() {
   
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const data = Object.fromEntries(formData.entries());
+    if (!firestore) {
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Koneksi ke database gagal.",
+        });
+        return;
+    }
 
-    console.log({ ...data, amount, zakatType });
+    const formData = new FormData(e.currentTarget);
+    const name = formData.get('name') as string;
+    const phone = formData.get('phone') as string;
+    const email = formData.get('email') as string;
+    const address = formData.get('address') as string;
+
+    const unformattedAmount = Number(amount.replace(/[^0-9]/g, ''));
+
+    const transactionData = {
+        name,
+        phone,
+        email,
+        address,
+        amount: unformattedAmount,
+        zakatType,
+        type: 'Penerimaan',
+        category: zakatType === 'fitrah' ? 'Zakat Fitrah' : 'Zakat Maal',
+        transactionDate: serverTimestamp(),
+        source: 'internal', // Admin input
+    };
+    
+    const transactionsCollection = collection(firestore, 'zakat_transactions');
+    addDocumentNonBlocking(transactionsCollection, transactionData);
     
     toast({
         title: "Transaksi Berhasil",
