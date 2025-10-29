@@ -31,6 +31,7 @@ const menuItems = [
   { href: '/donations', label: 'Donasi Publik', icon: Gift },
   { href: '/muzakki', label: 'Muzakki', icon: Users },
   { href: '/mustahik', label: 'Mustahik', icon: HeartHandshake },
+  { href: '/reports', label: 'Laporan', icon: FileText },
   { href: '/settings', label: 'Pengaturan', icon: Settings },
 ];
 

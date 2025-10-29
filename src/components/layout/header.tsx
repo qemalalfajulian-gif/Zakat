@@ -23,6 +23,7 @@ const breadcrumbMap: { [key: string]: string } = {
   '/transactions': 'Manajemen Transaksi',
   '/transactions/new': 'Tambah Transaksi Baru',
   '/donations': 'Donasi Publik',
+  '/reports': 'Laporan',
   '/settings': 'Pengaturan',
 };
 
