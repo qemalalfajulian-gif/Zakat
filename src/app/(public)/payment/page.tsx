@@ -29,7 +29,7 @@ function PaymentForm() {
   
   // Get QRIS image URL from Firestore
   const qrisDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'site_settings', 'qris_image') : null, [firestore]);
-  const { data: qrisSetting, isLoading: isQrisLoading } = useDoc<{ imageUrl: string }>(qrisDocRef);
+  const { data: qrisSetting, isLoading: isQrisLoading } = useDoc<{ qrisImageDataUri: string }>(qrisDocRef);
 
   const formatCurrency = (value: string | number) => {
     const num = Number(String(value).replace(/[^0-9]/g, ''));
@@ -100,9 +100,9 @@ function PaymentForm() {
             <div className="flex justify-center">
                 {isQrisLoading ? (
                   <Skeleton className="h-[300px] w-[300px] rounded-lg" />
-                ) : qrisSetting?.imageUrl ? (
+                ) : qrisSetting?.qrisImageDataUri ? (
                     <Image 
-                        src={qrisSetting.imageUrl}
+                        src={qrisSetting.qrisImageDataUri}
                         alt="Kode Pembayaran QRIS"
                         width={300}
                         height={300}
@@ -123,7 +123,7 @@ function PaymentForm() {
             </p>
         </CardContent>
         <CardFooter>
-            <Button className="w-full" onClick={handleConfirmPayment} disabled={isLoading || isQrisLoading || !qrisSetting?.imageUrl}>
+            <Button className="w-full" onClick={handleConfirmPayment} disabled={isLoading || isQrisLoading || !qrisSetting?.qrisImageDataUri}>
                 {isLoading ? 'Memproses...' : (
                     <>
                         <CheckCircle className="mr-2 h-4 w-4" />

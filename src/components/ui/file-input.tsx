@@ -6,16 +6,24 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { UploadCloud } from 'lucide-react';
 
-interface FileInputProps extends React.InputHTMLAttributes<HTMLInputElement> {}
+interface FileInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  fileName?: string | null;
+  description?: string;
+}
 
 const FileInput = React.forwardRef<HTMLInputElement, FileInputProps>(
-  ({ className, onChange, ...props }, ref) => {
-    const [fileName, setFileName] = React.useState<string | null>(null);
+  ({ className, onChange, fileName: controlledFileName, description, ...props }, ref) => {
+    const [internalFileName, setInternalFileName] = React.useState<string | null>(null);
     const id = React.useId();
+    
+    const fileName = controlledFileName !== undefined ? controlledFileName : internalFileName;
 
     const handleInternalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
-      setFileName(file ? file.name : null);
+      // Only update internal state if not controlled
+      if (controlledFileName === undefined) {
+        setInternalFileName(file ? file.name : null);
+      }
       if (onChange) {
         onChange(e);
       }
@@ -39,7 +47,7 @@ const FileInput = React.forwardRef<HTMLInputElement, FileInputProps>(
                   <p className="mb-1 text-sm text-muted-foreground">
                     <span className="font-semibold">Klik untuk memilih file</span>
                   </p>
-                  <p className="text-xs text-muted-foreground">XML, CSV, TXT, PDF, XLS, XLSX</p>
+                  <p className="text-xs text-muted-foreground">{description || 'Semua jenis file'}</p>
                 </>
               )}
             </div>

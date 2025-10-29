@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { deleteAllData } from '@/lib/delete-all-data';
 import { doc } from 'firebase/firestore';
+import { FileInput } from '@/components/ui/file-input';
 
 
 export default function SettingsPage() {
@@ -30,12 +31,13 @@ export default function SettingsPage() {
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  const [qrisImageUrl, setQrisImageUrl] = useState('');
+  const [qrisImageDataUri, setQrisImageDataUri] = useState('');
   const [isSavingQris, setIsSavingQris] = useState(false);
+  const [qrisFile, setQrisFile] = useState<File | null>(null);
 
   // Firestore reference for QRIS image setting
   const qrisDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'site_settings', 'qris_image') : null, [firestore]);
-  const { data: qrisSetting, isLoading: isQrisLoading } = useDoc<{ imageUrl: string }>(qrisDocRef);
+  const { data: qrisSetting, isLoading: isQrisLoading } = useDoc<{ qrisImageDataUri: string }>(qrisDocRef);
 
   useEffect(() => {
     if (user) {
@@ -46,7 +48,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (qrisSetting) {
-      setQrisImageUrl(qrisSetting.imageUrl || '');
+      setQrisImageDataUri(qrisSetting.qrisImageDataUri || '');
     }
   }, [qrisSetting]);
 
@@ -58,6 +60,24 @@ export default function SettingsPage() {
         setPhotoURL(e.target?.result as string);
       };
       reader.readAsDataURL(file);
+    }
+  };
+
+  const handleQrisFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && (file.type === 'image/jpeg' || file.type === 'image/png')) {
+        setQrisFile(file);
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            setQrisImageDataUri(reader.result as string);
+        };
+        reader.readAsDataURL(file);
+    } else {
+        toast({
+            variant: 'destructive',
+            title: 'File tidak valid',
+            description: 'Silakan pilih file dengan format JPG atau PNG.',
+        });
     }
   };
 
@@ -90,14 +110,22 @@ export default function SettingsPage() {
   };
   
   const handleSaveQris = () => {
-    if (!qrisDocRef) return;
+    if (!qrisDocRef || !qrisImageDataUri) {
+        toast({
+            variant: 'destructive',
+            title: 'Gagal Menyimpan',
+            description: 'Tidak ada gambar QRIS untuk disimpan.',
+        });
+        return;
+    };
     setIsSavingQris(true);
-    setDocumentNonBlocking(qrisDocRef, { imageUrl: qrisImageUrl }, { merge: true });
+    setDocumentNonBlocking(qrisDocRef, { qrisImageDataUri: qrisImageDataUri }, { merge: true });
     toast({
         title: 'Gambar QRIS Diperbarui',
-        description: 'URL gambar QRIS telah berhasil disimpan.',
+        description: 'Gambar QRIS baru telah berhasil disimpan.',
     });
     setIsSavingQris(false);
+    setQrisFile(null); // Clear the file input state
   }
 
   const handleDeleteAllData = async () => {
@@ -189,24 +217,24 @@ export default function SettingsPage() {
             </CardHeader>
             <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="qrisImageUrl">URL Gambar QRIS</Label>
-                  <Input
-                    id="qrisImageUrl"
-                    value={qrisImageUrl}
-                    onChange={(e) => setQrisImageUrl(e.target.value)}
-                    placeholder="https://example.com/qris.png"
-                    disabled={isQrisLoading}
+                  <Label>Gambar QRIS</Label>
+                  <FileInput
+                    onChange={handleQrisFileChange}
+                    accept="image/png, image/jpeg"
+                    fileName={qrisFile?.name}
+                    disabled={isQrisLoading || isSavingQris}
+                    description="Pilih file JPG atau PNG untuk QRIS."
                   />
-                  <p className="text-xs text-muted-foreground">
-                    Tempelkan URL gambar (JPG/PNG) untuk kode QRIS yang akan ditampilkan di halaman pembayaran.
-                  </p>
                 </div>
-                {qrisImageUrl && (
-                    <div className="flex justify-center">
-                        <img src={qrisImageUrl} alt="Preview QRIS" className="max-w-xs rounded-lg border p-2" />
+                {qrisImageDataUri && (
+                    <div className="space-y-2">
+                        <Label>Pratinjau</Label>
+                        <div className="flex justify-center rounded-lg border bg-muted/50 p-4">
+                            <img src={qrisImageDataUri} alt="Preview QRIS" className="max-w-xs rounded-lg border p-1" />
+                        </div>
                     </div>
                 )}
-                <Button onClick={handleSaveQris} disabled={isSavingQris || isQrisLoading}>
+                <Button onClick={handleSaveQris} disabled={isSavingQris || isQrisLoading || !qrisImageDataUri}>
                     {isSavingQris ? 'Menyimpan...' : 'Simpan Gambar QRIS'}
                 </Button>
             </CardContent>
