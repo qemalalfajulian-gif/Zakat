@@ -3,16 +3,31 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Building2, Menu, X, HandHeart } from 'lucide-react';
+import { Building2, Menu, X, HandHeart, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useRouter } from 'next/navigation';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
-const menuItems = [
+const mainMenuItems = [
   { href: '/', label: 'Beranda' },
   { href: '/about', label: 'Tentang Kami' },
 ];
+
+const exploreMenuItems = [
+    { href: '/program', label: 'Program' },
+    { href: '/layanan', label: 'Layanan' },
+    { href: '/csr', label: 'CSR Management' },
+    { href: '/kolaborasi', label: 'Kolaborasi' },
+    { href: '/berita', label: 'Berita' },
+    { href: '/tata-kelola', label: 'Tata Kelola' },
+]
 
 export function PublicHeader() {
   const pathname = usePathname();
@@ -21,8 +36,6 @@ export function PublicHeader() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const handleTunaikanClick = () => {
-    // This logic is simplified from the main page.
-    // It assumes a default action, e.g., opening the form for 'maal'.
     router.push('/login?type=maal&amount=2500000');
   }
 
@@ -40,7 +53,7 @@ export function PublicHeader() {
             <span className="font-bold font-headline text-lg">SIMZAKAT</span>
           </Link>
           <nav className="hidden md:flex items-center space-x-6 text-sm font-medium">
-            {menuItems.map((item) => (
+            {mainMenuItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -51,6 +64,21 @@ export function PublicHeader() {
                 {item.label}
               </Link>
             ))}
+             <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="flex items-center gap-1 text-sm font-medium text-foreground/60 p-0 h-auto hover:text-foreground/80">
+                  Jelajahi
+                  <ChevronDown className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                {exploreMenuItems.map((item) => (
+                    <DropdownMenuItem key={item.href} asChild>
+                        <Link href={item.href}>{item.label}</Link>
+                    </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </nav>
         </div>
         <div className="flex flex-1 items-center justify-end">
@@ -73,8 +101,8 @@ export function PublicHeader() {
                       <span className="font-bold font-headline text-lg">SIMZAKAT</span>
                     </Link>
                 </div>
-                <nav className="flex-1 flex flex-col gap-4 p-4">
-                  {menuItems.map((item) => (
+                <nav className="flex-1 flex flex-col gap-4 p-4 overflow-y-auto">
+                  {[...mainMenuItems, ...exploreMenuItems].map((item) => (
                     <Button 
                       key={item.href}
                       variant={pathname === item.href ? "secondary" : "ghost"}

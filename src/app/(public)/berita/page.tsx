@@ -89,8 +89,11 @@ export default function BeritaPage() {
           <Link href="/about" className="text-xs hover:underline underline-offset-4">
             Tentang Kami
           </Link>
-          <Link href="#" className="text-xs hover:underline underline-offset-4">
-            Kebijakan Privasi
+          <Link href="/program" className="text-xs hover:underline underline-offset-4">
+            Program
+          </Link>
+          <Link href="/kolaborasi" className="text-xs hover:underline underline-offset-4">
+            Kolaborasi
           </Link>
         </nav>
       </footer>

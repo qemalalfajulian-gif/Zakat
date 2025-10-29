@@ -66,8 +66,11 @@ export default function KolaborasiPage() {
           <Link href="/layanan" className="text-xs hover:underline underline-offset-4">
             Layanan
           </Link>
-          <Link href="#" className="text-xs hover:underline underline-offset-4">
-            Kebijakan Privasi
+          <Link href="/program" className="text-xs hover:underline underline-offset-4">
+            Program
+          </Link>
+           <Link href="/csr" className="text-xs hover:underline underline-offset-4">
+            CSR
           </Link>
         </nav>
       </footer>

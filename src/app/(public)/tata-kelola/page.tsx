@@ -65,8 +65,11 @@ export default function TataKelolaPage() {
           <Link href="/program" className="text-xs hover:underline underline-offset-4">
             Program
           </Link>
-          <Link href="#" className="text-xs hover:underline underline-offset-4">
-            Kebijakan Privasi
+          <Link href="/berita" className="text-xs hover:underline underline-offset-4">
+            Berita
+          </Link>
+           <Link href="/about" className="text-xs hover:underline underline-offset-4">
+            Tentang Kami
           </Link>
         </nav>
       </footer>

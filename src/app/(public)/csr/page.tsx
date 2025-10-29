@@ -64,8 +64,11 @@ export default function CsrPage() {
           <Link href="/program" className="text-xs hover:underline underline-offset-4">
             Program Kami
           </Link>
-          <Link href="#" className="text-xs hover:underline underline-offset-4">
-            Kebijakan Privasi
+          <Link href="/layanan" className="text-xs hover:underline underline-offset-4">
+            Layanan
+          </Link>
+           <Link href="/about" className="text-xs hover:underline underline-offset-4">
+            Tentang Kami
           </Link>
         </nav>
       </footer>

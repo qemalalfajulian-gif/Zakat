@@ -68,8 +68,11 @@ export default function LayananPage() {
           <Link href="/about" className="text-xs hover:underline underline-offset-4">
             Tentang Kami
           </Link>
-          <Link href="#" className="text-xs hover:underline underline-offset-4">
-            Kebijakan Privasi
+          <Link href="/program" className="text-xs hover:underline underline-offset-4">
+            Program
+          </Link>
+          <Link href="/berita" className="text-xs hover:underline underline-offset-4">
+            Berita
           </Link>
         </nav>
       </footer>
