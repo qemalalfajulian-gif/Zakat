@@ -73,6 +73,12 @@ export default function KolaborasiPage() {
 
         <div className="py-16 bg-background">
             <div className="container mx-auto px-4 md:px-6">
+                 <div className="text-center mb-12">
+                    <h2 className="text-3xl font-bold font-headline tracking-tighter sm:text-4xl">Bentuk Kolaborasi</h2>
+                    <p className="mt-4 max-w-2xl mx-auto text-lg text-muted-foreground">
+                        Kebaikan dapat diwujudkan dalam berbagai bentuk. Temukan cara Anda untuk berkontribusi.
+                    </p>
+                </div>
                 <div className="mx-auto mt-8 grid max-w-5xl gap-8 sm:grid-cols-1 md:grid-cols-3">
                     {collaborationTypes.map((type) => (
                     <div key={type.title} className="flex flex-col items-center text-center p-6 rounded-lg border bg-card hover:shadow-lg transition-shadow">
@@ -87,8 +93,8 @@ export default function KolaborasiPage() {
                 <div className="mx-auto mt-16 max-w-3xl text-center p-8 bg-secondary rounded-lg">
                     <h2 className="text-2xl font-bold font-headline">Siap Menjadi Bagian dari Perubahan?</h2>
                     <p className="mt-2 text-muted-foreground">Hubungi tim kemitraan kami untuk mendiskusikan ide dan peluang kolaborasi lebih lanjut.</p>
-                    <Button size="lg" className="mt-6">
-                    <a href="mailto:kemitraan@simzakat.com">Email: kemitraan@simzakat.com</a>
+                    <Button size="lg" className="mt-6" asChild>
+                        <a href="mailto:kemitraan@simzakat.com">Email: kemitraan@simzakat.com</a>
                     </Button>
                 </div>
             </div>

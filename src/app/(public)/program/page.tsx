@@ -93,7 +93,7 @@ export default function ProgramPage() {
             </p>
           </div>
           <div className="mx-auto mt-16 grid max-w-6xl gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {programs.map((program) => (
+            {programs.map((program, i) => (
               <ProgramCard
                 key={program.title}
                 icon={program.icon}

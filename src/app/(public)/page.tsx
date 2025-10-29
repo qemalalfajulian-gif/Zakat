@@ -110,43 +110,43 @@ export default function PublicHomePage() {
     {
       icon: Info,
       title: 'Tentang Kami',
-      description: 'Pelajari lebih lanjut tentang visi, misi, dan nilai-nilai yang kami anut dalam mengelola dana ZIS.',
+      description: 'Pelajari visi, misi, dan nilai-nilai yang kami anut dalam mengelola dana ZIS secara amanah.',
       href: '/about'
     },
     {
       icon: Component,
-      title: 'Program',
+      title: 'Program Unggulan',
       description: 'Jelajahi berbagai program penyaluran zakat kami yang berfokus pada pendidikan, kesehatan, dan ekonomi.',
       href: '/program'
     },
     {
       icon: Users,
-      title: 'CSR Management',
-      description: 'Solusi bagi perusahaan untuk mengelola dana CSR secara transparan, akuntabel, dan berdampak.',
+      title: 'Solusi CSR',
+      description: 'Menawarkan solusi bagi perusahaan untuk mengelola dana CSR secara transparan, akuntabel, dan berdampak.',
       href: '/csr'
     },
     {
       icon: HandHeart,
-      title: 'Layanan',
+      title: 'Kemudahan Layanan',
       description: 'Dari konsultasi hingga pembayaran, kami menyediakan layanan lengkap untuk memudahkan Anda berzakat.',
       href: '/layanan'
     },
     {
       icon: Handshake,
-      title: 'Kolaborasi',
-      description: 'Kami membuka pintu bagi individu, komunitas, dan korporasi untuk berkolaborasi dalam kebaikan.',
+      title: 'Kolaborasi Kebaikan',
+      description: 'Membuka pintu bagi individu, komunitas, dan korporasi untuk berkolaborasi dalam memperluas manfaat.',
       href: '/kolaborasi'
     },
     {
       icon: Newspaper,
-      title: 'Berita',
+      title: 'Berita & Kisah',
       description: 'Ikuti berita terbaru tentang kegiatan, capaian, dan kisah inspiratif dari program-program kami.',
       href: '/berita'
     },
     {
       icon: Scale,
-      title: 'Tata Kelola',
-      description: 'Memastikan setiap rupiah dikelola dengan prinsip Good Corporate Governance (GCG) dan syariah.',
+      title: 'Tata Kelola & Audit',
+      description: 'Memastikan setiap rupiah dikelola dengan prinsip GCG dan syariah, serta diaudit secara independen.',
       href: '/tata-kelola'
     }
   ];
@@ -302,8 +302,8 @@ export default function PublicHomePage() {
                     </div>
                 </div>
                 <div className="mx-auto grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {ctaItems.map((item) => (
-                        <Card key={item.title} className="flex flex-col overflow-hidden transition-all hover:shadow-xl hover:-translate-y-1">
+                    {ctaItems.map((item, i) => (
+                        <Card key={item.title} className="flex flex-col overflow-hidden transition-all hover:shadow-xl hover:-translate-y-1 animate-in fade-in-0 zoom-in-95 duration-500" style={{ animationDelay: `${i * 100}ms`}}>
                             <CardHeader className="flex flex-row items-start gap-4">
                                 <item.icon className="h-8 w-8 text-primary flex-shrink-0" />
                                 <div className="space-y-1">
@@ -348,7 +348,7 @@ export default function PublicHomePage() {
                     Memberikan beasiswa, bantuan perlengkapan sekolah, dan program bimbingan untuk anak-anak dari keluarga kurang mampu.
                   </p>
                 </div>
-                <div className="grid gap-2 p-6 rounded-lg border hover:bg-card hover:shadow-lg transition-all animate-in fade-in-0 zoom-in-95 duration-500">
+                <div className="grid gap-2 p-6 rounded-lg border hover:bg-card hover:shadow-lg transition-all animate-in fade-in-0 zoom-in-95 duration-500" style={{ animationDelay: '100ms' }}>
                   <div className="flex items-center gap-4">
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/20">
                       <Stethoscope className="h-6 w-6 text-accent" />
@@ -359,7 +359,7 @@ export default function PublicHomePage() {
                     Menyediakan akses pengobatan gratis, layanan ambulans, serta program kesehatan preventif bagi dhuafa.
                   </p>
                 </div>
-                <div className="grid gap-2 p-6 rounded-lg border hover:bg-card hover:shadow-lg transition-all animate-in fade-in-0 zoom-in-95 duration-500">
+                <div className="grid gap-2 p-6 rounded-lg border hover:bg-card hover:shadow-lg transition-all animate-in fade-in-0 zoom-in-95 duration-500" style={{ animationDelay: '200ms' }}>
                   <div className="flex items-center gap-4">
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/20">
                       <Briefcase className="h-6 w-6 text-accent" />
