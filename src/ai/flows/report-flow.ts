@@ -3,25 +3,12 @@
  * @fileOverview A Genkit flow for generating a report from file content.
  *
  * - generateReportFromFile - Analyzes text content to produce a structured report.
- * - ReportInput - The input type for the flow.
- * - ReportOutput - The return type for the flow.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-
-export const ReportInputSchema = z.object({
-  fileContent: z.string().describe('The text content of the file to be analyzed.'),
-});
-export type ReportInput = z.infer<typeof ReportInputSchema>;
-
-export const ReportOutputSchema = z.object({
-  totalPenerimaan: z.number().describe('The total amount of received funds (penerimaan).'),
-  totalPenyaluran: z.number().describe('The total amount of distributed funds (penyaluran).'),
-  transactionCount: z.number().describe('The total number of transactions found in the file.'),
-  currency: z.string().describe('The currency code, e.g., IDR.'),
-});
-export type ReportOutput = z.infer<typeof ReportOutputSchema>;
+import type { ReportInput, ReportOutput } from '@/types/report-types';
+import { ReportInputSchema, ReportOutputSchema } from '@/types/report-types';
 
 const reportPrompt = ai.definePrompt({
     name: 'reportPrompt',
@@ -39,7 +26,7 @@ File Content:
 });
 
 
-export const generateReportFromFileFlow = ai.defineFlow(
+const generateReportFromFileFlow = ai.defineFlow(
   {
     name: 'generateReportFromFileFlow',
     inputSchema: ReportInputSchema,

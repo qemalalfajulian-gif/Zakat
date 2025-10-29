@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { FileInput } from '@/components/ui/file-input';
-import { generateReportFromFile, type ReportOutput } from '@/ai/flows/report-flow';
+import { generateReportFromFile } from '@/ai/flows/report-flow';
+import { type ReportOutput } from '@/types/report-types';
 import { Loader2, FileUp, BrainCircuit } from 'lucide-react';
 
 export function AiReportGenerator() {
