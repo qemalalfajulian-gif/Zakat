@@ -4,21 +4,31 @@
  * Core Philosophy:
  * This ruleset enforces a role-based access control model with administrative privileges
  * determined by the existence of a document in the `/roles_admin/{userId}` collection.
- * User data is stored under `/users/{userId}`, accessible only to the user themselves.
- * Access to Muzakki, Mustahik, and ZakatTransaction data is restricted to administrators.
+ * User profiles are stored under `/users/{userId}` and are accessible only to the
+ * owning user or an administrator. Data for Muzakki, Mustahik, and Zakat transactions
+ * are accessible only to administrators.
  *
  * Data Structure:
- * - /users/{userId}: User profiles, accessible only to the user themselves.
- * - /roles_admin/{userId}: Grants admin privileges if a document exists for a user.
- * - /muzakkis/{muzakkiId}: Muzakki (Zakat payer) information (admin-only).
- * - /mustahiks/{mustahikId}: Mustahik (Zakat recipient) data (admin-only).
- * - /zakat_transactions/{transactionId}: Zakat transaction records (admin-only).
+ * - /users/{userId}: User profiles.
+ * - /roles_admin/{userId}: Admin role assignments (document existence confers admin status).
+ * - /muzakkis/{muzakkiId}: Muzakki (Zakat payer) information.
+ * - /mustahiks/{mustahikId}: Mustahik (Zakat recipient) data.
+ * - /zakat_transactions/{transactionId}: Zakat transaction records.
  *
  * Key Security Decisions:
- * - User listing is disallowed.
- * - Admin role is determined by document existence in `/roles_admin/{userId}`.
- * - Authorization Independence: Access to Muzakki, Mustahik, and ZakatTransaction data
- *   does not depend on reading user profile data, ensuring atomic operations.
+ * - Admin privileges are granted based on the presence of a document in the
+ *   `/roles_admin/{userId}` collection.
+ * - Users can only access their own profile data under `/users/{userId}`.
+ * - Muzakki, Mustahik, and Zakat transaction data is only accessible to admins.
+ * - Listing of Zakat transactions requires admin privileges.
+ *
+ * Denormalization for Authorization:
+ * - Admin status is determined by the presence of a document in `/roles_admin/{userId}`,
+ *   avoiding the need to read the document content.
+ *
+ * Structural Segregation:
+ * - Collections are segregated based on access control requirements,
+ *   such as separating user profiles from administrative data.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -26,10 +36,10 @@ service cloud.firestore {
 
     /**
      * @description Checks if the user is signed in.
-     * @path N/A (Helper function)
-     * @allow N/A (Helper function)
-     * @deny N/A (Helper function)
-     * @principle Authentication required for most operations.
+     * @path N/A (helper function)
+     * @allow N/A (helper function)
+     * @deny N/A (helper function)
+     * @principle Authentication: Ensures that only authenticated users can access certain resources.
      */
     function isSignedIn() {
       return request.auth != null;
@@ -37,32 +47,32 @@ service cloud.firestore {
 
     /**
      * @description Checks if the user is the owner of the document based on the userId.
-     * @path N/A (Helper function)
-     * @allow N/A (Helper function)
-     * @deny N/A (Helper function)
-     * @principle Enforces ownership for user-specific data.
+     * @path N/A (helper function)
+     * @allow N/A (helper function)
+     * @deny N/A (helper function)
+     * @principle Authorization: Checks if the authenticated user's ID matches the provided user ID.
      */
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
 
     /**
-     * @description Checks if the user is the owner of the document based on the userId and if the document exists.
-     * @path N/A (Helper function)
-     * @allow N/A (Helper function)
-     * @deny N/A (Helper function)
-     * @principle Enforces ownership for user-specific data and verifies document existence for updates and deletes.
+     * @description Checks if the user is an existing owner of the document based on the userId.
+     * @path N/A (helper function)
+     * @allow N/A (helper function)
+     * @deny N/A (helper function)
+     * @principle Authorization: Combines ownership and existence checks for safer destructive operations.
      */
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
     }
 
     /**
-     * @description Checks if the user is an admin by verifying the existence of a document in the roles_admin collection.
-     * @path N/A (Helper function)
-     * @allow N/A (Helper function)
-     * @deny N/A (Helper function)
-     * @principle Role-based access control for administrative privileges.
+     * @description Checks if the user has admin privileges based on the existence of a document in roles_admin.
+     * @path N/A (helper function)
+     * @allow N/A (helper function)
+     * @deny N/A (helper function)
+     * @principle Role-Based Access Control: Grants admin privileges based on document existence in the admin roles collection.
      */
     function isAdmin() {
       return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
@@ -71,100 +81,78 @@ service cloud.firestore {
     /**
      * @description Rules for user profiles.
      * @path /users/{userId}
-     * @allow (create) User with UID 'user123' can create their own profile.
-     * @allow (get) User with UID 'user123' can read their own profile.
-     * @allow (update) User with UID 'user123' can update their own profile.
-     * @allow (delete) User with UID 'user123' can delete their own profile.
-     * @deny (create) User with UID 'user456' cannot create a profile for 'user123'.
-     * @deny (get) User with UID 'user456' cannot read 'user123' profile.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) If the user is creating their own profile.
+     * @allow (get) If the user is reading their own profile.
+     * @deny (update) If the user is trying to update someone else's profile.
+     * @principle Enforces document ownership for writes, restricts access to a user's own data tree.
      */
     match /users/{userId} {
-      // Read Permissions
-      allow get: if isOwner(userId);
-      allow list: if false; // Listing users is not permitted
-
-      // Write Permissions
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) || isAdmin() && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId) || isAdmin();
     }
 
     /**
      * @description Rules for granting admin privileges.
      * @path /roles_admin/{userId}
-     * @allow (create) Admin role can be assigned to user with UID 'admin123'.
-     * @allow (get) Any signed-in user can check the existence of an admin role (for UI purposes).
-     * @deny (create) Non-admin user cannot assign an admin role.
-     * @deny (update) Admin roles should not be updatable.
-     * @principle Role-based access control using document existence.
+     * @allow (create) If the user has admin privileges.
+     * @allow (get) If the user has admin privileges or is the owner.
+     * @deny (update) Always deny updates (admin privileges are granted by document creation).
+     * @principle Grants admin privileges based on document existence in the admin roles collection.
      */
     match /roles_admin/{userId} {
-      // Read Permissions
-      allow get: if isSignedIn();
-      allow list: if false; // Listing admins is not permitted
-
-      // Write Permissions
+      allow get: if isAdmin() || isOwner(userId);
+      allow list: if false;
       allow create: if isAdmin();
-      allow update: if false; // Admin roles are not updatable
+      allow update: if false;
       allow delete: if isAdmin();
     }
 
     /**
-     * @description Rules for Muzakki (Zakat payer) information.
+     * @description Rules for Muzakki data.
      * @path /muzakkis/{muzakkiId}
-     * @allow (create) Admin user can create Muzakki records.
-     * @allow (get) Admin user can read Muzakki records.
-     * @deny (create) Non-admin user cannot create Muzakki records.
-     * @deny (update) Non-admin user cannot update Muzakki records.
-     * @principle Admin-only access to Muzakki data.
+     * @allow (create) If the user has admin privileges.
+     * @allow (get) If the user has admin privileges.
+     * @deny (update) If the user does not have admin privileges.
+     * @principle Restricts access to Muzakki data to admins.
      */
     match /muzakkis/{muzakkiId} {
-      // Read Permissions
       allow get: if isAdmin();
       allow list: if isAdmin();
-
-      // Write Permissions
       allow create: if isAdmin();
       allow update: if isAdmin() && resource != null;
       allow delete: if isAdmin() && resource != null;
     }
 
     /**
-     * @description Rules for Mustahik (Zakat recipient) data.
+     * @description Rules for Mustahik data.
      * @path /mustahiks/{mustahikId}
-     * @allow (create) Admin user can create Mustahik records.
-     * @allow (get) Admin user can read Mustahik records.
-     * @deny (create) Non-admin user cannot create Mustahik records.
-     * @deny (update) Non-admin user cannot update Mustahik records.
-     * @principle Admin-only access to Mustahik data.
+     * @allow (create) If the user has admin privileges.
+     * @allow (get) If the user has admin privileges.
+     * @deny (update) If the user does not have admin privileges.
+     * @principle Restricts access to Mustahik data to admins.
      */
     match /mustahiks/{mustahikId} {
-      // Read Permissions
       allow get: if isAdmin();
       allow list: if isAdmin();
-
-      // Write Permissions
       allow create: if isAdmin();
       allow update: if isAdmin() && resource != null;
       allow delete: if isAdmin() && resource != null;
     }
 
     /**
-     * @description Rules for Zakat transaction records.
+     * @description Rules for Zakat transactions.
      * @path /zakat_transactions/{transactionId}
-     * @allow (create) Admin user can create Zakat transaction records.
-     * @allow (get) Admin user can read Zakat transaction records.
-     * @deny (create) Non-admin user cannot create Zakat transaction records.
-     * @deny (update) Non-admin user cannot update Zakat transaction records.
-     * @principle Admin-only access to Zakat transaction data.
+     * @allow (create) If the user has admin privileges.
+     * @allow (get) If the user has admin privileges.
+     * @deny (update) If the user does not have admin privileges.
+     * @principle Restricts access to Zakat transaction data to admins.
      */
     match /zakat_transactions/{transactionId} {
-      // Read Permissions
       allow get: if isAdmin();
       allow list: if isAdmin();
-
-      // Write Permissions
       allow create: if isAdmin();
       allow update: if isAdmin() && resource != null;
       allow delete: if isAdmin() && resource != null;
