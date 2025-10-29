@@ -14,6 +14,7 @@ const protectedRoutes = [
     '/users',
     '/roles_admin',
     '/donations',
+    '/images',
 ]
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {

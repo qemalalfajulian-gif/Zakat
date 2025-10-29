@@ -21,33 +21,44 @@ export default function DashboardPage() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
+    let isMounted = true;
     const autoSeed = async () => {
       if (!firestore) return;
 
       try {
         await seedDatabase(firestore);
-        setSeedingMessage('Data contoh berhasil dimuat. Aplikasi siap digunakan.');
-        toast({
-          title: 'Database Siap',
-          description: 'Data contoh telah berhasil ditambahkan ke database.',
-        });
+        if (isMounted) {
+            setSeedingMessage('Data contoh berhasil dimuat. Aplikasi siap digunakan.');
+            toast({
+            title: 'Database Siap',
+            description: 'Data contoh telah berhasil ditambahkan ke database.',
+            });
+        }
       } catch (e: any) {
-        if (e.message.includes('already contains data')) {
-          setSeedingMessage('Database sudah terisi. Tidak ada tindakan yang diperlukan.');
-        } else {
-          setSeedingMessage(`Gagal menyiapkan database: ${e.message}`);
-          toast({
-            variant: 'destructive',
-            title: 'Gagal Menyiapkan Database',
-            description: e.message || 'Terjadi kesalahan saat mengisi data contoh.',
-          });
+        if (isMounted) {
+            if (e.message.includes('already contains data')) {
+                setSeedingMessage('Database sudah terisi. Tidak ada tindakan yang diperlukan.');
+            } else {
+                setSeedingMessage(`Gagal menyiapkan database: ${e.message}`);
+                toast({
+                    variant: 'destructive',
+                    title: 'Gagal Menyiapkan Database',
+                    description: e.message || 'Terjadi kesalahan saat mengisi data contoh.',
+                });
+            }
         }
       } finally {
-        setIsSeeding(false);
+        if (isMounted) {
+            setIsSeeding(false);
+        }
       }
     };
 
     autoSeed();
+
+    return () => {
+        isMounted = false;
+    }
   }, [firestore, toast]);
   
   const handleDataChange = () => {
