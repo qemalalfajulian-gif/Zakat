@@ -1,23 +1,27 @@
-import { StatsCards } from '@/components/dashboard/stats-cards';
 import { QuickActions } from '@/components/dashboard/quick-actions';
-import { ZakatChart } from '@/components/dashboard/zakat-chart';
-import { RecentTransactions } from '@/components/dashboard/recent-transactions';
 import { SeedDatabaseCard } from '@/components/dashboard/seed-database-card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
 export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-8">
       <SeedDatabaseCard />
-      <StatsCards />
+      <Card>
+          <CardHeader>
+            <CardTitle className="font-headline">Dasbor Stabil</CardTitle>
+            <CardDescription>
+              Fitur pembacaan data dinonaktifkan untuk mencegah error. Anda masih dapat menggunakan menu "Akses Cepat" dan menu sidebar untuk menambah data baru.
+            </CardDescription>
+          </CardHeader>
+      </Card>
       <QuickActions />
-      <div className="grid grid-cols-1 xl:grid-cols-5 gap-8">
-        <div className="xl:col-span-3">
-          <ZakatChart />
-        </div>
-        <div className="xl:col-span-2">
-          <RecentTransactions />
-        </div>
-      </div>
+      {/* 
+        The following components have been removed to prevent "Missing or insufficient permissions" errors
+        as they attempt to read collections from Firestore.
+        - <StatsCards />
+        - <ZakatChart />
+        - <RecentTransactions />
+      */}
     </div>
   );
 }
