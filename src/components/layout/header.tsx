@@ -26,6 +26,7 @@ const breadcrumbMap: { [key: string]: string } = {
   '/reports': 'Laporan',
   '/settings': 'Pengaturan',
   '/images': 'Gambar Situs',
+  '/about-editor': 'Editor Tentang Kami',
 };
 
 export function Header() {

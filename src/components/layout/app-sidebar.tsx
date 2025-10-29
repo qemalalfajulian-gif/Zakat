@@ -12,6 +12,7 @@ import {
   Settings,
   Gift,
   ImageIcon,
+  FileEdit,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -37,14 +38,15 @@ const menuItems = [
 const settingsItems = [
     { href: '/settings', label: 'Pengaturan', icon: Settings },
     { href: '/images', label: 'Gambar Situs', icon: ImageIcon },
+    { href: '/about-editor', label: 'Editor \'Tentang Kami\'', icon: FileEdit },
 ]
 
 export function AppSidebar() {
   const pathname = usePathname();
 
   const isActive = (href: string) => {
-    // Handle special case for nested routes like /transactions/new
-    if (href === '/transactions' || href === '/settings' || href === '/images') {
+    // Handle special case for nested routes
+    if (href === '/transactions' || href === '/settings' || href === '/images' || href === '/about-editor') {
         return pathname.startsWith(href);
     }
     return pathname === href;
