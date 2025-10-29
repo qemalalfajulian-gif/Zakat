@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { PublicHeader } from '@/components/layout/public-header';
 
 export default function PublicLayout({

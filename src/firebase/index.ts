@@ -3,7 +3,7 @@
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth, Auth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
-import { getFirestore, Firestore, collection, addDoc } from 'firebase/firestore';
+import { getFirestore, Firestore } from 'firebase/firestore';
 
 let firebaseApp: FirebaseApp;
 let auth: Auth;
@@ -32,5 +32,5 @@ export * from './non-blocking-updates';
 export * from './errors';
 export * from './error-emitter';
 
-// Re-exporting auth functions for use in components
-export { signInWithEmailAndPassword, createUserWithEmailAndPassword, collection, addDoc };
+// Re-exporting auth functions for direct use in components if needed
+export { signInWithEmailAndPassword, createUserWithEmailAndPassword };

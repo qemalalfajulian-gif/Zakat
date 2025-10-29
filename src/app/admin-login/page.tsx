@@ -7,11 +7,10 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Building2 } from 'lucide-react';
-import { useAuth, useUser, signInWithEmailAndPassword, useFirestore } from '@/firebase';
+import { useAuth, useUser, signInWithEmailAndPassword, createUserWithEmailAndPassword } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -19,7 +18,6 @@ export default function LoginPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const auth = useAuth();
-  const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
@@ -37,7 +35,7 @@ export default function LoginPage() {
 
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      // User data sync to Firestore is removed as requested.
+      router.push('/dashboard');
     } catch (error: any) {
       handleAuthError(error, 'Login');
     } finally {
@@ -56,9 +54,8 @@ export default function LoginPage() {
 
     try {
       await createUserWithEmailAndPassword(auth, email, password);
-      // User data sync to Firestore is removed as requested.
       toast({ title: 'Pendaftaran Berhasil', description: 'Anda akan dialihkan ke dasbor.' });
-      // The useEffect will handle the redirect
+      router.push('/dashboard');
     } catch (error: any) {
       handleAuthError(error, 'Pendaftaran');
     } finally {

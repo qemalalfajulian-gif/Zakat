@@ -16,7 +16,6 @@ import { id } from 'date-fns/locale';
 import { useFirestore } from '@/firebase';
 import { collection, getDocs, Timestamp, query } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
-import { getCachedData } from '@/lib/client-db';
 
 
 const chartConfig = {
@@ -63,18 +62,17 @@ export function ZakatChart() {
             const sixMonthsAgo = startOfMonth(subMonths(now, 5));
 
             try {
-                // 2. Fetch transactions from cache/Firestore
-                const transactions = await getCachedData(firestore, 'zakat_transactions');
+                // 2. Fetch transactions from Firestore
+                const transactionsCollection = collection(firestore, 'zakat_transactions');
+                const snapshot = await getDocs(query(transactionsCollection));
+                const transactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Transaction[];
 
                 // 3. Process data on the client-side
                 transactions.forEach(t => {
                     if (t.transactionDate && t.type === 'Penerimaan') {
-                        // The data from cache might have Timestamps or be plain objects
                         const transactionDate = t.transactionDate.toDate ? t.transactionDate.toDate() : new Date(t.transactionDate.seconds * 1000);
                         
-                        // Client-side date filtering
                         if (transactionDate >= sixMonthsAgo) {
-                           // Find which month this transaction belongs to
                             const monthIndex = monthlyTotals.findIndex(month => 
                                 isWithinInterval(transactionDate, {
                                     start: month.dateObj,
@@ -118,7 +116,7 @@ export function ZakatChart() {
     <Card>
       <CardHeader>
         <CardTitle className="font-headline">Grafik Penerimaan Zakat</CardTitle>
-        <CardDescription>Penerimaan Zakat 6 Bulan Terakhir dari Firestore</CardDescription>
+        <CardDescription>Penerimaan Zakat 6 Bulan Terakhir</CardDescription>
       </CardHeader>
       <CardContent>
           {isLoading ? (

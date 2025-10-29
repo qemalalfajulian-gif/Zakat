@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { imageSlots } from '@/lib/image-config';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Save, Upload } from 'lucide-react';
+import { Save } from 'lucide-react';
 import Image from 'next/image';
 import { FileInput } from '@/components/ui/file-input';
 
@@ -47,7 +47,9 @@ function ImageSlotManager({ id, label, description, defaultUrl }: (typeof imageS
 
   const handleSave = () => {
     if (!docRef || !newImageDataUri) return;
+    
     setDocumentNonBlocking(docRef, { imageUrl: newImageDataUri }, { merge: true });
+    
     toast({
       title: 'Gambar Disimpan',
       description: `Gambar untuk "${label}" telah diperbarui. Mungkin perlu beberapa saat hingga perubahan terlihat.`,
