@@ -11,6 +11,7 @@ import {
   UserCog,
   Building2,
   Settings,
+  Gift,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -27,6 +28,7 @@ import { Separator } from '@/components/ui/separator';
 const menuItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/transactions', label: 'Transaksi', icon: ArrowRightLeft },
+  { href: '/donations', label: 'Donasi Publik', icon: Gift },
   { href: '/muzakki', label: 'Muzakki', icon: Users },
   { href: '/mustahik', label: 'Mustahik', icon: HeartHandshake },
   { href: '/reports', label: 'Laporan', icon: FileText },
