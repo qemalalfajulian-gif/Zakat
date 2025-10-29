@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { PlusCircle, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, Pencil, Trash2, MapPin } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { muzakki as staticMuzakki } from '@/lib/data';
+import { useToast } from '@/hooks/use-toast';
 
 export type Muzakki = {
   id: string;
@@ -36,14 +37,65 @@ export default function MuzakkiPage() {
   const [open, setOpen] = useState(false);
   const [editingMuzakki, setEditingMuzakki] = useState<Muzakki | null>(null);
   const [muzakkiData, setMuzakkiData] = useState<Muzakki[]>(staticMuzakki);
+  const [address, setAddress] = useState('');
+  const { toast } = useToast();
 
   const handleDialogOpen = (muzakki: Muzakki | null) => {
     setEditingMuzakki(muzakki);
+    setAddress(muzakki?.address || '');
     setOpen(true);
   };
 
   const handleDelete = (id: string) => {
     setMuzakkiData(muzakkiData.filter(m => m.id !== id));
+  };
+  
+  const handleTrackLocation = () => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const { latitude, longitude } = position.coords;
+          try {
+            // Using a free, no-key reverse geocoding service (Nominatim)
+            const response = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
+            );
+            const data = await response.json();
+            if (data && data.display_name) {
+              setAddress(data.display_name);
+              toast({
+                title: 'Lokasi Ditemukan',
+                description: 'Alamat berhasil diambil dari lokasi Anda.',
+              });
+            } else {
+              throw new Error('Alamat tidak ditemukan.');
+            }
+          } catch (error) {
+            console.error('Error reverse geocoding:', error);
+            setAddress(`Lat: ${latitude}, Lon: ${longitude}`);
+            toast({
+              variant: 'destructive',
+              title: 'Gagal Mendapatkan Alamat',
+              description: 'Tidak dapat mengubah koordinat menjadi alamat. Koordinat disimpan.',
+            });
+          }
+        },
+        (error) => {
+          console.error('Error getting location:', error);
+          toast({
+            variant: 'destructive',
+            title: 'Gagal Mengakses Lokasi',
+            description: 'Pastikan Anda telah memberikan izin akses lokasi.',
+          });
+        }
+      );
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Geolocation Tidak Didukung',
+        description: 'Browser Anda tidak mendukung fitur pelacakan lokasi.',
+      });
+    }
   };
 
   return (
@@ -143,7 +195,13 @@ export default function MuzakkiPage() {
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="address" className="text-right">Alamat</Label>
-              <Input id="address" defaultValue={editingMuzakki?.address} className="col-span-3" />
+              <div className="col-span-3 flex items-center gap-2">
+                <Input id="address" value={address} onChange={(e) => setAddress(e.target.value)} className="w-full" />
+                <Button type="button" variant="outline" size="icon" onClick={handleTrackLocation}>
+                  <MapPin className="h-4 w-4" />
+                  <span className="sr-only">Lacak Lokasi</span>
+                </Button>
+              </div>
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="phone" className="text-right">No. Telepon</Label>
