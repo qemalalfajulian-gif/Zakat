@@ -7,7 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Building2 } from 'lucide-react';
-import { useAuth, useUser, signInWithEmailAndPassword } from '@/firebase';
+import { useAuth, useUser, signInWithEmailAndPassword, useFirestore } from '@/firebase';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
@@ -16,6 +17,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
@@ -26,30 +28,45 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!auth || !firestore) return;
     setIsLoading(true);
 
-    signInWithEmailAndPassword(auth, email, password)
-      .then((userCredential) => {
-        // Successful login, the useEffect will handle the redirect.
-        // No need to do anything here.
-      })
-      .catch((error) => {
-        // Handle login errors
-        let description = 'Email atau password salah.';
-        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-          description = 'Kombinasi email dan password tidak ditemukan.';
-        } else if (error.code === 'auth/too-many-requests') {
-          description = 'Terlalu banyak upaya login. Silakan coba lagi nanti.';
-        }
-        toast({
-          variant: 'destructive',
-          title: 'Login Gagal',
-          description: description,
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const loggedInUser = userCredential.user;
+
+      // Check if user profile exists in 'users' collection
+      const userDocRef = doc(firestore, 'users', loggedInUser.uid);
+      const userDoc = await getDoc(userDocRef);
+
+      if (!userDoc.exists()) {
+        // Create user profile if it doesn't exist
+        await setDoc(userDocRef, {
+          email: loggedInUser.email,
+          displayName: loggedInUser.displayName || loggedInUser.email?.split('@')[0],
+          photoURL: loggedInUser.photoURL || '',
+          role: 'Admin', // Default role for new admin logins
+          createdAt: serverTimestamp(),
         });
-        setIsLoading(false); // Stop loading on error
+      }
+      // Successful login, the useEffect will handle the redirect.
+    } catch (error: any) {
+      // Handle login errors
+      let description = 'Email atau password salah.';
+      if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+        description = 'Kombinasi email dan password tidak ditemukan.';
+      } else if (error.code === 'auth/too-many-requests') {
+        description = 'Terlalu banyak upaya login. Silakan coba lagi nanti.';
+      }
+      toast({
+        variant: 'destructive',
+        title: 'Login Gagal',
+        description: description,
       });
+      setIsLoading(false); // Stop loading on error
+    }
   };
   
   if (isUserLoading || user) {
