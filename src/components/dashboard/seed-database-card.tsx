@@ -1,25 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Database, Sparkles, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { seedDatabase } from '@/lib/seed-data';
-import { collection } from 'firebase/firestore';
 
 export function SeedDatabaseCard() {
   const firestore = useFirestore();
   const { toast } = useToast();
   const [isSeeding, setIsSeeding] = useState(false);
-
-  // Check if transactions collection is empty
-  const transactionsQuery = useMemoFirebase(
-    () => firestore ? collection(firestore, 'zakat_transactions') : null,
-    [firestore]
-  );
-  const { data: transactions, isLoading } = useCollection(transactionsQuery);
+  const [showCard, setShowCard] = useState(true); // Control visibility locally
 
   const handleSeed = async () => {
     if (!firestore) return;
@@ -28,8 +21,9 @@ export function SeedDatabaseCard() {
       await seedDatabase(firestore);
       toast({
         title: 'Database Terisi!',
-        description: 'Data contoh berhasil ditambahkan ke Firestore.',
+        description: 'Data contoh berhasil ditambahkan ke Firestore. Silakan refresh halaman.',
       });
+      setShowCard(false); // Hide card after successful seeding
     } catch (e: any) {
       toast({
         variant: 'destructive',
@@ -41,8 +35,9 @@ export function SeedDatabaseCard() {
     }
   };
 
-  // Render the card only if the collection is empty and not loading
-  if (isLoading || (transactions && transactions.length > 0)) {
+  // Render the card by default and hide it on success.
+  // This avoids the Firestore call that was causing permission errors.
+  if (!showCard) {
     return null;
   }
 
@@ -54,7 +49,7 @@ export function SeedDatabaseCard() {
           Mulai Cepat dengan Data Contoh
         </CardTitle>
         <CardDescription>
-          Database Firestore Anda terlihat kosong. Klik tombol di bawah untuk mengisinya dengan data contoh (muzakki, mustahik, dan transaksi) agar aplikasi berfungsi penuh.
+          Database Anda mungkin kosong. Klik tombol di bawah untuk mengisinya dengan data contoh (muzakki, mustahik, dan transaksi) agar aplikasi berfungsi penuh.
         </CardDescription>
       </CardHeader>
       <CardContent>

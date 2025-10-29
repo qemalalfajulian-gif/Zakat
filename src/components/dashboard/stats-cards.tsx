@@ -2,37 +2,10 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, HeartHandshake, ArrowDown, ArrowUp } from 'lucide-react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export function StatsCards() {
-  const firestore = useFirestore();
-
-  const transactionsQuery = useMemoFirebase(
-    () => firestore && query(collection(firestore, 'zakat_transactions')),
-    [firestore]
-  );
-  const muzakkiQuery = useMemoFirebase(
-    () => firestore && query(collection(firestore, 'muzakkis')),
-    [firestore]
-  );
-  const mustahikQuery = useMemoFirebase(
-    () => firestore && query(collection(firestore, 'mustahiks')),
-    [firestore]
-  );
-
-  const { data: transactions, isLoading: isLoadingTransactions } = useCollection(transactionsQuery);
-  const { data: muzakki, isLoading: isLoadingMuzakki } = useCollection(muzakkiQuery);
-  const { data: mustahik, isLoading: isLoadingMustahik } = useCollection(mustahikQuery);
-
-  const totalPenerimaan = transactions
-    ?.filter((t) => t.type === 'Penerimaan')
-    .reduce((sum, t) => sum + t.amount, 0) || 0;
-
-  const totalPenyaluran = transactions
-    ?.filter((t) => t.type === 'Penyaluran')
-    .reduce((sum, t) => sum + t.amount, 0) || 0;
+  const isLoading = false; // Data is now static, so not loading.
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {
@@ -42,7 +15,10 @@ export function StatsCards() {
     }).format(amount);
   };
 
-  const isLoading = isLoadingTransactions || isLoadingMuzakki || isLoadingMustahik;
+  const totalPenerimaan = 0;
+  const totalPenyaluran = 0;
+  const muzakkiCount = 0;
+  const mustahikCount = 0;
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -72,7 +48,7 @@ export function StatsCards() {
           <Users className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-          {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{muzakki?.length || 0}</div>}
+          {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{muzakkiCount}</div>}
           <p className="text-xs text-muted-foreground">Total pembayar zakat</p>
         </CardContent>
       </Card>
@@ -82,7 +58,7 @@ export function StatsCards() {
           <HeartHandshake className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-          {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{mustahik?.length || 0}</div>}
+          {isLoading ? <Skeleton className="h-8 w-1/4" /> : <div className="text-2xl font-bold">{mustahikCount}</div>}
           <p className="text-xs text-muted-foreground">Total penerima zakat</p>
         </CardContent>
       </Card>

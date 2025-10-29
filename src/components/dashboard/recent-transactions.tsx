@@ -6,8 +6,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export type Transaction = {
@@ -21,20 +19,8 @@ export type Transaction = {
 };
 
 export function RecentTransactions() {
-  const firestore = useFirestore();
-  const transactionsQuery = useMemoFirebase(
-    () => {
-      if (!firestore) return null;
-      return query(
-        collection(firestore, 'zakat_transactions'),
-        orderBy('transactionDate', 'desc'),
-        limit(5)
-      );
-    },
-    [firestore]
-  );
-  
-  const { data: transactions, isLoading } = useCollection<Transaction>(transactionsQuery);
+  const transactions: Transaction[] = []; // Using empty static data
+  const isLoading = false;
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {

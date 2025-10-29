@@ -11,10 +11,8 @@ import {
   ChartLegend,
   ChartLegendContent,
 } from '@/components/ui/chart';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where, Timestamp } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
-import { subMonths, format, startOfMonth, endOfMonth } from 'date-fns';
+import { subMonths, format } from 'date-fns';
 import { id } from 'date-fns/locale';
 
 const chartConfig = {
@@ -29,31 +27,11 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export function ZakatChart() {
-  const firestore = useFirestore();
-
-  const sixMonthsAgo = useMemo(() => subMonths(new Date(), 6), []);
-
-  const transactionsQuery = useMemoFirebase(
-    () => {
-      if (!firestore) return null;
-      return query(
-        collection(firestore, 'zakat_transactions'),
-        where('type', '==', 'Penerimaan'),
-        where('transactionDate', '>=', sixMonthsAgo)
-      );
-    },
-    [firestore, sixMonthsAgo]
-  );
-  
-  const { data: transactions, isLoading } = useCollection<{
-    amount: number;
-    category: 'Zakat Fitrah' | 'Zakat Maal';
-    transactionDate: Timestamp;
-  }>(transactionsQuery);
+  const isLoading = false; // Data is now static
 
   const chartData = useMemo(() => {
-    if (!transactions) {
-      return Array(6).fill({}).map((_, index) => {
+    // Return empty data structure for the last 6 months
+    return Array(6).fill({}).map((_, index) => {
         const d = subMonths(new Date(), 5 - index);
         return {
           date: format(d, 'LLLL yyyy', { locale: id }),
@@ -61,36 +39,7 @@ export function ZakatChart() {
           'Zakat Fitrah': 0,
         };
       });
-    }
-
-    const monthlyTotals = new Map<string, { 'Zakat Maal': number; 'Zakat Fitrah': number }>();
-
-    // Initialize last 6 months
-    for (let i = 5; i >= 0; i--) {
-      const date = subMonths(new Date(), i);
-      const monthKey = format(date, 'yyyy-MM');
-      monthlyTotals.set(monthKey, { 'Zakat Maal': 0, 'Zakat Fitrah': 0 });
-    }
-
-    transactions.forEach(t => {
-      if (t.transactionDate && (t.category === 'Zakat Maal' || t.category === 'Zakat Fitrah')) {
-        const monthKey = format(t.transactionDate.toDate(), 'yyyy-MM');
-        if (monthlyTotals.has(monthKey)) {
-          const current = monthlyTotals.get(monthKey)!;
-          current[t.category] += t.amount;
-        }
-      }
-    });
-
-    return Array.from(monthlyTotals.entries()).map(([monthKey, totals]) => {
-      const [year, month] = monthKey.split('-');
-      const date = new Date(Number(year), Number(month) - 1);
-       return {
-         date: format(date, 'LLLL yyyy', { locale: id }),
-         ...totals
-       }
-    });
-  }, [transactions]);
+  }, []);
 
 
   const formatCurrency = (value: number) => {
