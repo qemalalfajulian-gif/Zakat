@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowRight, MoreHorizontal, Pencil, Trash2, Loader2 } from 'lucide-react';
 import { useFirestore } from '@/firebase';
-import { collection, getDocs, Timestamp, query, where, orderBy, limit as firestoreLimit } from 'firebase/firestore';
+import { collection, getDocs, Timestamp, query, where, orderBy, limit as firestoreLimit, doc } from 'firebase/firestore';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -41,20 +41,33 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
       try {
         setIsLoading(true);
         const transactionsCollection = collection(firestore, 'zakat_transactions');
-        const q = publicOnly 
-          ? query(transactionsCollection, where('source', '==', 'public'), orderBy('transactionDate', 'desc'))
-          : query(transactionsCollection, orderBy('transactionDate', 'desc'), firestoreLimit(queryLimit));
+        
+        // Simplified query to avoid composite index requirement.
+        // We will filter for 'public' on the client side if needed.
+        const q = query(transactionsCollection, orderBy('transactionDate', 'desc'), firestoreLimit(queryLimit));
         
         const snapshot = await getDocs(q);
         
-        const fetchedTransactions = snapshot.docs.map(doc => ({
+        let fetchedTransactions = snapshot.docs.map(doc => ({
           id: doc.id,
           ...doc.data() as Omit<Transaction, 'id'>
         }));
 
+        // Client-side filtering
+        if (publicOnly) {
+          fetchedTransactions = fetchedTransactions.filter(t => t.source === 'public');
+        }
+
         setTransactions(fetchedTransactions);
       } catch (err: any) {
-        setError('Gagal memuat transaksi. ' + err.message);
+        let errorMessage = 'Gagal memuat transaksi. ';
+        if (err.message.includes('requires an index')) {
+          errorMessage += `Kueri memerlukan indeks Firestore. Silakan buat indeks komposit untuk koleksi 'zakat_transactions' pada kolom 'source' (ascending) dan 'transactionDate' (descending).`;
+        } else {
+          errorMessage += err.message;
+        }
+        setError(errorMessage);
+        console.error(err);
       } finally {
         setIsLoading(false);
       }
@@ -65,7 +78,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
 
   const handleDelete = (id: string) => {
     if (!firestore) return;
-    const docRef = collection(firestore, 'zakat_transactions', id);
+    const docRef = doc(firestore, 'zakat_transactions', id);
     deleteDocumentNonBlocking(docRef);
     setTransactions(prev => prev.filter(t => t.id !== id));
     toast({
@@ -86,6 +99,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
   };
   
   const formatDate = (timestamp: Timestamp) => {
+    if (!timestamp?.toDate) return 'Tanggal tidak valid';
     return timestamp.toDate().toLocaleDateString('id-ID', {
         day: '2-digit',
         month: 'long',
@@ -98,7 +112,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
   };
   
   const cardTitle = publicOnly ? 'Donasi Publik' : 'Transaksi Terkini';
-  const cardDescription = publicOnly ? 'Daftar donasi yang diterima dari halaman publik.' : `Menampilkan ${queryLimit} transaksi zakat terakhir.`;
+  const cardDescription = publicOnly ? 'Daftar donasi yang diterima dari halaman publik.' : `Menampilkan ${transactions.length} transaksi zakat terakhir.`;
 
   return (
     <Card>
@@ -122,7 +136,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
                 <span>Memuat data transaksi...</span>
             </div>
         ) : error ? (
-            <div className="text-center text-destructive h-24 flex items-center justify-center">{error}</div>
+            <div className="text-destructive-foreground bg-destructive p-4 rounded-md text-sm">{error}</div>
         ) : (
             <Table>
             <TableHeader>
