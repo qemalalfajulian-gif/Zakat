@@ -21,14 +21,17 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
 
+  const isProtected = protectedRoutes.some(p => pathname.startsWith(p));
+
   useEffect(() => {
-    const isProtected = protectedRoutes.some(p => pathname.startsWith(p));
+    // If finished loading and there's no user on a protected route, redirect.
     if (!isUserLoading && !user && isProtected) {
       router.push('/admin-login');
     }
-  }, [user, isUserLoading, router, pathname]);
+  }, [user, isUserLoading, router, pathname, isProtected]);
 
-  const isProtected = protectedRoutes.some(p => pathname.startsWith(p));
+  // While loading, if on a protected route, show a loading screen.
+  // This prevents child components from rendering and making premature Firestore calls.
   if (isUserLoading && isProtected) {
     return (
         <div className="flex h-screen items-center justify-center">
@@ -39,5 +42,12 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // If not loading and no user on a protected route, render nothing (or a loader)
+  // while the redirect in useEffect is happening.
+  if (!user && isProtected) {
+      return null;
+  }
+
+  // If loading is finished and user exists, or if the route is not protected, render children.
   return <>{children}</>;
 }
