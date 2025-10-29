@@ -6,21 +6,27 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useAuth, useUser } from '@/firebase';
+import { useAuth, useUser, useFirestore } from '@/firebase';
 import { updateProfile, signOut } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
-import { Upload } from 'lucide-react';
+import { Upload, Trash2, AlertTriangle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { deleteAllData } from '@/lib/delete-all-data';
+
 
 export default function SettingsPage() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
+  const firestore = useFirestore();
   const { toast } = useToast();
   const router = useRouter();
 
   const [displayName, setDisplayName] = useState('');
   const [photoURL, setPhotoURL] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -68,6 +74,28 @@ export default function SettingsPage() {
       setIsSaving(false);
     }
   };
+  
+  const handleDeleteAllData = async () => {
+    if (!firestore) return;
+    setIsDeleting(true);
+    try {
+        await deleteAllData(firestore);
+        toast({
+            title: 'Berhasil!',
+            description: 'Semua data dari koleksi telah dihapus. Silakan refresh halaman.',
+        });
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: 'Gagal Menghapus Data',
+            description: error.message || 'Terjadi kesalahan saat menghapus data.',
+        });
+    } finally {
+        setIsDeleting(false);
+        setDeleteConfirmation('');
+    }
+  }
+
 
   if (isUserLoading) {
     return (
@@ -125,7 +153,56 @@ export default function SettingsPage() {
             </Button>
           </CardContent>
         </Card>
+
+        <Card className="border-destructive">
+             <CardHeader>
+                <CardTitle className="font-headline text-destructive flex items-center gap-2">
+                    <AlertTriangle />
+                    Zona Berbahaya
+                </CardTitle>
+                <CardDescription>
+                    Tindakan di bawah ini bersifat permanen dan tidak dapat diurungkan.
+                </CardDescription>
+             </CardHeader>
+             <CardContent>
+                <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button variant="destructive">
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Hapus Semua Data Firestore
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Apakah Anda benar-benar yakin?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Tindakan ini akan menghapus **semua** data dari koleksi `muzakkis`, `mustahiks`, dan `zakat_transactions`. Tindakan ini tidak dapat dibatalkan.
+                                <br/><br/>
+                                Untuk mengonfirmasi, ketik `HAPUS` di bawah ini.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                         <Input 
+                            value={deleteConfirmation}
+                            onChange={(e) => setDeleteConfirmation(e.target.value)}
+                            placeholder="Ketik 'HAPUS' untuk konfirmasi"
+                         />
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Batal</AlertDialogCancel>
+                            <AlertDialogAction
+                                onClick={handleDeleteAllData}
+                                disabled={deleteConfirmation !== 'HAPUS' || isDeleting}
+                            >
+                                {isDeleting ? 'Menghapus...' : 'Ya, Hapus Semua Data'}
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+             </CardContent>
+        </Card>
+
       </div>
     </>
   );
 }
+
+    

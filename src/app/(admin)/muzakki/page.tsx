@@ -55,11 +55,10 @@ export default function MuzakkiPage() {
     },
   });
 
-  const muzakkiQuery = useMemoFirebase(
-    () => firestore ? query(collection(firestore, 'muzakkis'), orderBy('name')) : null,
-    [firestore]
-  );
-  const { data: muzakkiData, isLoading, error } = useCollection<Muzakki>(muzakkiQuery);
+  // Data fetching is disabled to prevent permission errors.
+  const muzakkiData: Muzakki[] = [];
+  const isLoading = false;
+  const error = null;
 
   const handleDialogOpen = (muzakki: Muzakki | null) => {
     setEditingMuzakki(muzakki);
@@ -164,9 +163,9 @@ export default function MuzakkiPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => handleDialogOpen(m)}>
+                             <DropdownMenuItem disabled>
                               <Pencil className="mr-2 h-4 w-4" />
-                              Edit
+                              Edit (Dinonaktifkan)
                             </DropdownMenuItem>
                             <AlertDialogTrigger asChild>
                               <DropdownMenuItem className="text-destructive focus:text-destructive">
@@ -241,3 +240,5 @@ export default function MuzakkiPage() {
     </Dialog>
   );
 }
+
+    
