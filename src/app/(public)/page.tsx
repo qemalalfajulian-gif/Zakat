@@ -101,37 +101,37 @@ export default function PublicHomePage() {
       icon: Component,
       title: 'Program',
       description: 'Jelajahi berbagai program penyaluran zakat kami yang berfokus pada pendidikan, kesehatan, dan ekonomi.',
-      href: '#'
+      href: '/program'
     },
     {
       icon: Users,
       title: 'CSR Management',
       description: 'Solusi bagi perusahaan untuk mengelola dana CSR secara transparan, akuntabel, dan berdampak.',
-      href: '#'
+      href: '/csr'
     },
     {
       icon: HandHeart,
       title: 'Layanan',
       description: 'Dari konsultasi hingga pembayaran, kami menyediakan layanan lengkap untuk memudahkan Anda berzakat.',
-      href: '#'
+      href: '/layanan'
     },
     {
       icon: Handshake,
       title: 'Kolaborasi',
       description: 'Kami membuka pintu bagi individu, komunitas, dan korporasi untuk berkolaborasi dalam kebaikan.',
-      href: '#'
+      href: '/kolaborasi'
     },
     {
       icon: Newspaper,
       title: 'Berita',
       description: 'Ikuti berita terbaru tentang kegiatan, capaian, dan kisah inspiratif dari program-program kami.',
-      href: '#'
+      href: '/berita'
     },
     {
       icon: Scale,
       title: 'Tata Kelola',
       description: 'Memastikan setiap rupiah dikelola dengan prinsip Good Corporate Governance (GCG) dan syariah.',
-      href: '#'
+      href: '/tata-kelola'
     }
   ];
 

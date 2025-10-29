@@ -1,0 +1,76 @@
+'use client';
+
+import { Users, Building, GraduationCap, ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { useRouter } from 'next/navigation';
+
+export default function KolaborasiPage() {
+  const router = useRouter();
+
+  const collaborationTypes = [
+    {
+      icon: Users,
+      title: 'Individu & Komunitas',
+      description: 'Jadilah relawan, galang dana untuk program spesifik, atau sebarkan informasi tentang pentingnya zakat. Setiap kontribusi Anda sangat berarti.',
+    },
+    {
+      icon: Building,
+      title: 'Perusahaan (CSR)',
+      description: 'Salurkan dana CSR Anda melalui program-program kami yang terukur dan berdampak. Tingkatkan citra positif perusahaan sambil membantu sesama.',
+    },
+    {
+      icon: GraduationCap,
+      title: 'Institusi Pendidikan & Media',
+      description: 'Bekerja sama dalam program edukasi, penelitian, atau liputan media untuk meningkatkan literasi zakat di masyarakat.',
+    },
+  ];
+
+  return (
+    <div className="flex flex-col min-h-screen">
+      <main className="flex-1">
+        <div className="container px-4 md:px-6 py-12 md:py-24 lg:py-32 relative">
+          <Button variant="outline" size="icon" className="absolute top-4 left-4 sm:top-8 sm:left-8" onClick={() => router.back()}>
+            <ArrowLeft className="h-4 w-4" />
+            <span className="sr-only">Kembali</span>
+          </Button>
+          <div className="mx-auto max-w-3xl text-center">
+            <h1 className="text-4xl font-bold font-headline tracking-tighter sm:text-5xl">Mari Berkolaborasi dalam Kebaikan</h1>
+            <p className="mt-4 text-lg text-muted-foreground">
+              Kami percaya kekuatan terbesar datang dari kebersamaan. SIMZAKAT Digital membuka pintu seluas-luasnya bagi berbagai pihak untuk bersinergi dan memperluas jangkauan manfaat.
+            </p>
+          </div>
+          <div className="mx-auto mt-16 grid max-w-5xl gap-8 sm:grid-cols-1 md:grid-cols-3">
+            {collaborationTypes.map((type) => (
+              <div key={type.title} className="flex flex-col items-center text-center p-6 rounded-lg border bg-card">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
+                  <type.icon className="h-8 w-8 text-primary" />
+                </div>
+                <h3 className="text-lg font-bold font-headline">{type.title}</h3>
+                <p className="text-sm text-muted-foreground mt-2">{type.description}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mx-auto mt-16 max-w-3xl text-center p-8 bg-secondary rounded-lg">
+            <h2 className="text-2xl font-bold font-headline">Siap Menjadi Bagian dari Perubahan?</h2>
+            <p className="mt-2 text-muted-foreground">Hubungi tim kemitraan kami untuk mendiskusikan ide dan peluang kolaborasi lebih lanjut.</p>
+            <Button size="lg" className="mt-6">
+              <a href="mailto:kemitraan@simzakat.com">Email: kemitraan@simzakat.com</a>
+            </Button>
+          </div>
+        </div>
+      </main>
+      <footer className="flex flex-col gap-2 sm:flex-row py-6 w-full shrink-0 items-center px-4 md:px-6 border-t">
+        <p className="text-xs text-muted-foreground">&copy; 2024 SIMZAKAT Digital. All rights reserved.</p>
+        <nav className="sm:ml-auto flex gap-4 sm:gap-6">
+          <Link href="/layanan" className="text-xs hover:underline underline-offset-4">
+            Layanan
+          </Link>
+          <Link href="#" className="text-xs hover:underline underline-offset-4">
+            Kebijakan Privasi
+          </Link>
+        </nav>
+      </footer>
+    </div>
+  );
+}
