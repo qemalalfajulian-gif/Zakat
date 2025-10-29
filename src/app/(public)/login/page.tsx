@@ -9,15 +9,11 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, Building2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { addDocumentNonBlocking, useFirestore } from '@/firebase';
-import { collection, serverTimestamp } from 'firebase/firestore';
-
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
-  const firestore = useFirestore();
   const [isLoading, setIsLoading] = useState(false);
 
   const amount = searchParams.get('amount') || '0';
@@ -42,34 +38,16 @@ function LoginForm() {
     const phone = formData.get('phone') as string;
     const address = formData.get('address') as string;
     
-    const unformattedAmount = Number(amount.replace(/[^0-9]/g, ''));
-
-    if (firestore) {
-      const transactionData = {
-        name: name,
-        email: email,
-        phone: phone,
-        address: address,
-        amount: unformattedAmount,
-        zakatType: zakatType === 'fitrah' ? 'fitrah' : 'maal',
-        type: 'Penerimaan',
-        category: zakatType === 'fitrah' ? 'Zakat Fitrah' : 'Zakat Maal',
-        transactionDate: serverTimestamp(),
-        source: 'public', // To identify public donations
-      };
-      
-      const transactionsCollection = collection(firestore, 'zakat_transactions');
-      addDocumentNonBlocking(transactionsCollection, transactionData);
-
-    }
-
-    toast({
-      title: "Terima Kasih Atas Zakat Anda!",
-      description: "Data Anda telah diterima dan transaksi sedang diproses.",
+    const queryParams = new URLSearchParams({
+        name,
+        email,
+        phone,
+        address,
+        amount,
+        type: zakatType || 'maal',
     });
 
-    // Redirect to home page after submission
-    router.push('/');
+    router.push(`/payment?${queryParams.toString()}`);
   };
 
   return (
@@ -111,7 +89,7 @@ function LoginForm() {
           </CardContent>
           <CardFooter>
             <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? 'Memproses...' : 'Lanjutkan Pembayaran'}
+              {isLoading ? 'Memproses...' : 'Lanjutkan ke Pembayaran QRIS'}
             </Button>
           </CardFooter>
         </form>
