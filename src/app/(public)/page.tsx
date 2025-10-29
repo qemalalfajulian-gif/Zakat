@@ -1,13 +1,43 @@
+'use client';
+
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Building2, ArrowRight, ShieldCheck, Zap, HeartHandshake, BookOpen, HandCoins } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Zap, HeartHandshake, HandCoins } from 'lucide-react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 export default function PublicHomePage() {
+  const [maalAmount, setMaalAmount] = useState('');
+  const [fitrahAmount, setFitrahAmount] = useState('');
+
+  const formatCurrency = (value: number | string) => {
+    if (!value) return '';
+    const num = Number(String(value).replace(/[^0-9]/g, ''));
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(num);
+  };
+  
+  const handleMaalAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawValue = e.target.value.replace(/[^0-9]/g, '');
+    setMaalAmount(rawValue);
+  };
+
+  const handleFitrahAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawValue = e.target.value.replace(/[^0-9]/g, '');
+    setFitrahAmount(rawValue);
+  };
+  
+  const maalOptions = [50000, 100000, 200000, 500000];
+  const fitrahOptions = [45000, 50000, 55000, 60000];
+
+
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <header className="sticky top-0 z-50 flex h-16 items-center justify-between border-b bg-background/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
@@ -15,7 +45,7 @@ export default function PublicHomePage() {
           <HandCoins className="h-8 w-8 text-primary" />
           <h1 className="font-headline text-2xl font-bold text-primary">SIMZAKAT</h1>
         </div>
-        <Button asChild variant="outline">
+        <Button asChild>
           <Link href="/login">
             Masuk <ArrowRight className="ml-2 h-4 w-4" />
           </Link>
@@ -54,19 +84,55 @@ export default function PublicHomePage() {
                       <p className="text-sm text-muted-foreground">
                         Zakat Maal adalah zakat atas harta yang dimiliki. Tunaikan 2.5% dari total harta Anda yang telah mencapai nisab dan haul.
                       </p>
-                      <div>
-                        <Label htmlFor="maal-amount" className="sr-only">Jumlah Zakat Maal</Label>
-                        <Input id="maal-amount" type="number" placeholder="Rp 1.000.000" />
+                      <div className="space-y-2">
+                        <Label htmlFor="maal-amount">Jumlah Zakat Maal</Label>
+                        <Input 
+                          id="maal-amount" 
+                          type="text" 
+                          placeholder="Rp 0"
+                          value={formatCurrency(maalAmount)}
+                          onChange={handleMaalAmountChange}
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {maalOptions.map(amount => (
+                           <Button 
+                              key={amount} 
+                              variant="outline" 
+                              onClick={() => setMaalAmount(String(amount))}
+                              className={maalAmount === String(amount) ? 'border-primary text-primary' : ''}
+                            >
+                              {formatCurrency(amount)}
+                            </Button>
+                        ))}
                       </div>
                       <Button className="w-full" size="lg">Tunaikan Zakat Maal</Button>
                     </TabsContent>
                     <TabsContent value="fitrah" className="mt-4 space-y-4">
-                      <p className="text-sm text-muted-foreground">
+                       <p className="text-sm text-muted-foreground">
                         Zakat Fitrah wajib dikeluarkan sebelum shalat Idul Fitri. Besarannya setara dengan 3,5 liter atau 2,5 kg makanan pokok per jiwa.
                       </p>
-                      <div>
-                        <Label htmlFor="fitrah-amount" className="sr-only">Jumlah Zakat Fitrah</Label>
-                        <Input id="fitrah-amount" type="number" placeholder="Rp 45.000" />
+                      <div className="space-y-2">
+                        <Label htmlFor="fitrah-amount">Jumlah Zakat Fitrah</Label>
+                        <Input 
+                          id="fitrah-amount"
+                          type="text" 
+                          placeholder="Rp 0"
+                          value={formatCurrency(fitrahAmount)}
+                          onChange={handleFitrahAmountChange}
+                        />
+                      </div>
+                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {fitrahOptions.map(amount => (
+                           <Button 
+                              key={amount} 
+                              variant="outline" 
+                              onClick={() => setFitrahAmount(String(amount))}
+                              className={fitrahAmount === String(amount) ? 'border-primary text-primary' : ''}
+                            >
+                              {formatCurrency(amount)}
+                            </Button>
+                        ))}
                       </div>
                       <Button className="w-full" size="lg">Tunaikan Zakat Fitrah</Button>
                     </TabsContent>
