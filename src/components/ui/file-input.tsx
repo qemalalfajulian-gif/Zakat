@@ -12,9 +12,8 @@ interface FileInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 }
 
 const FileInput = React.forwardRef<HTMLInputElement, FileInputProps>(
-  ({ className, onChange, fileName: controlledFileName, description, ...props }, ref) => {
+  ({ id, className, onChange, fileName: controlledFileName, description, ...props }, ref) => {
     const [internalFileName, setInternalFileName] = React.useState<string | null>(null);
-    const id = React.useId();
     
     const fileName = controlledFileName !== undefined ? controlledFileName : internalFileName;
 
