@@ -1,4 +1,5 @@
-import { Timestamp } from 'firebase/firestore';
+
+import { Timestamp, Firestore, collection, getDocs, writeBatch, doc } from 'firebase/firestore';
 
 export const sampleMuzakkis = [
   { id: 'muzakki-1', name: 'Ahmad Dahlan', address: 'Jl. Merdeka 1, Jakarta', phone: '081234567890' },
@@ -25,8 +26,6 @@ export const sampleTransactions = [
 ];
 
 
-import { Firestore, collection, getDocs, writeBatch } from 'firebase/firestore';
-
 export async function seedDatabase(db: Firestore) {
   // Prevent seeding if data already exists
   const transactionsCollection = collection(db, 'zakat_transactions');
@@ -40,21 +39,21 @@ export async function seedDatabase(db: Firestore) {
   // Add Muzakkis
   const muzakkisCollection = collection(db, 'muzakkis');
   sampleMuzakkis.forEach(muzakki => {
-    const docRef = collection(muzakkisCollection).doc(muzakki.id);
+    const docRef = doc(muzakkisCollection, muzakki.id);
     batch.set(docRef, { ...muzakki, createdAt: Timestamp.now() });
   });
 
   // Add Mustahiks
   const mustahiksCollection = collection(db, 'mustahiks');
   sampleMustahiks.forEach(mustahik => {
-    const docRef = collection(mustahiksCollection).doc(mustahik.id);
+    const docRef = doc(mustahiksCollection, mustahik.id);
     batch.set(docRef, { ...mustahik, createdAt: Timestamp.now() });
   });
 
   // Add Zakat Transactions
   sampleTransactions.forEach(transaction => {
     const {id, ...trans} = transaction;
-    const docRef = collection(transactionsCollection).doc(id); // Auto-generate ID
+    const docRef = doc(transactionsCollection, id); // Use explicit ID
     batch.set(docRef, trans);
   });
   
