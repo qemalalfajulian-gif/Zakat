@@ -2,6 +2,7 @@
 
 import { Calculator, QrCode, MessageCircleQuestion, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 
@@ -14,7 +15,9 @@ export default function LayananPage() {
       title: 'Kalkulator Zakat',
       description: 'Hitung kewajiban zakat maal Anda dengan mudah dan akurat menggunakan kalkulator interaktif kami. Memastikan Anda menunaikan zakat sesuai dengan nishab dan haulnya.',
       actionText: 'Gunakan Kalkulator',
-      href: '#', // Placeholder for calculator feature
+      href: '#',
+      imageUrl: 'https://images.unsplash.com/photo-1554224155-1696413565d3?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      imageHint: 'calculator finances',
     },
     {
       icon: QrCode,
@@ -22,6 +25,8 @@ export default function LayananPage() {
       description: 'Tunaikan zakat, infaq, dan sedekah Anda kapan saja dan di mana saja melalui berbagai metode pembayaran digital yang cepat, aman, dan tercatat.',
       actionText: 'Tunaikan Zakat Sekarang',
       href: '/',
+      imageUrl: 'https://images.unsplash.com/photo-1593431897333-ea8f9b45e076?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      imageHint: 'phone payment',
     },
     {
       icon: MessageCircleQuestion,
@@ -29,6 +34,8 @@ export default function LayananPage() {
       description: 'Memiliki pertanyaan seputar zakat? Tim ahli kami siap membantu memberikan penjelasan dan panduan sesuai dengan kaidah syariah.',
       actionText: 'Hubungi Kami',
       href: '/kolaborasi',
+      imageUrl: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      imageHint: 'friendly discussion',
     },
   ];
 
@@ -46,17 +53,29 @@ export default function LayananPage() {
               Kami menyediakan berbagai layanan untuk memberikan kemudahan, kenyamanan, dan ketenangan bagi Anda dalam menunaikan kewajiban dan menyalurkan kedermawanan.
             </p>
           </div>
-          <div className="mx-auto mt-16 grid max-w-5xl gap-8 md:grid-cols-1 lg:grid-cols-3">
-            {services.map((service) => (
-              <div key={service.title} className="flex flex-col items-center text-center p-8 rounded-xl border hover:shadow-xl transition-shadow duration-300">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-6">
-                  <service.icon className="h-8 w-8 text-primary" />
+          <div className="mx-auto mt-16 grid max-w-6xl gap-12">
+            {services.map((service, index) => (
+              <div key={service.title} className="grid md:grid-cols-2 items-center gap-8 md:gap-12">
+                <div className={`aspect-h-3 aspect-w-4 rounded-xl overflow-hidden shadow-lg ${index % 2 === 1 ? 'md:order-last' : ''}`}>
+                    <Image
+                        src={service.imageUrl}
+                        alt={service.title}
+                        width={600}
+                        height={450}
+                        className="object-cover"
+                        data-ai-hint={service.imageHint}
+                    />
                 </div>
-                <h3 className="text-xl font-bold font-headline">{service.title}</h3>
-                <p className="text-sm text-muted-foreground mt-2 flex-grow">{service.description}</p>
-                <Button variant="link" asChild className="mt-6">
-                  <Link href={service.href}>{service.actionText}</Link>
-                </Button>
+                <div className="flex flex-col items-start text-left">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-6">
+                    <service.icon className="h-8 w-8 text-primary" />
+                  </div>
+                  <h3 className="text-2xl font-bold font-headline">{service.title}</h3>
+                  <p className="text-base text-muted-foreground mt-2 flex-grow">{service.description}</p>
+                  <Button variant="link" asChild className="mt-6 p-0">
+                    <Link href={service.href}>{service.actionText}</Link>
+                  </Button>
+                </div>
               </div>
             ))}
           </div>

@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HandHeart, ShieldCheck, Target, BookOpen, Stethoscope, Briefcase, Info, Component, Users, Handshake, Newspaper, Scale, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 
 export default function PublicHomePage() {
   const [maalAmount, setMaalAmount] = useState('2500000');
@@ -137,7 +138,17 @@ export default function PublicHomePage() {
 
   return (
         <div className="flex flex-col min-h-screen">
-          <section className="w-full py-12 md:py-24 lg:py-32">
+          <section className="relative w-full py-20 md:py-32 lg:py-40">
+              <div className="absolute inset-0 -z-10">
+                <Image
+                    src="https://images.unsplash.com/photo-1511203582326-e2414a1a39b9?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+                    alt="Happy child"
+                    fill
+                    className="object-cover"
+                    data-ai-hint="smiling child"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-background/20 to-transparent" />
+              </div>
             <div className="container px-4 md:px-6">
               <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
                 <div className="flex flex-col justify-center space-y-4">
@@ -152,7 +163,7 @@ export default function PublicHomePage() {
                     </p>
                   </div>
                 </div>
-                <Card className="w-full max-w-md shadow-2xl place-self-center lg:place-self-end">
+                <Card className="w-full max-w-md shadow-2xl place-self-center lg:place-self-end bg-background/80 backdrop-blur-sm">
                   <CardHeader>
                     <CardTitle>Tunaikan Zakat Anda</CardTitle>
                     <CardDescription>

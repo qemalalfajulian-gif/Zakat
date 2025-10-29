@@ -2,6 +2,7 @@
 
 import { Users, Building, GraduationCap, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 
@@ -29,35 +30,52 @@ export default function KolaborasiPage() {
   return (
     <div className="flex flex-col min-h-screen">
       <main className="flex-1">
-        <div className="container px-4 md:px-6 py-12 md:py-24 lg:py-32 relative">
-          <Button variant="outline" size="icon" className="absolute top-4 left-4 sm:top-8 sm:left-8" onClick={() => router.back()}>
-            <ArrowLeft className="h-4 w-4" />
-            <span className="sr-only">Kembali</span>
-          </Button>
-          <div className="mx-auto max-w-3xl text-center">
-            <h1 className="text-4xl font-bold font-headline tracking-tighter sm:text-5xl">Mari Berkolaborasi dalam Kebaikan</h1>
-            <p className="mt-4 text-lg text-muted-foreground">
-              Kami percaya kekuatan terbesar datang dari kebersamaan. SIMZAKAT Digital membuka pintu seluas-luasnya bagi berbagai pihak untuk bersinergi dan memperluas jangkauan manfaat.
-            </p>
-          </div>
-          <div className="mx-auto mt-16 grid max-w-5xl gap-8 sm:grid-cols-1 md:grid-cols-3">
-            {collaborationTypes.map((type) => (
-              <div key={type.title} className="flex flex-col items-center text-center p-6 rounded-lg border bg-card">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
-                  <type.icon className="h-8 w-8 text-primary" />
+        <div className="relative">
+            <div className="absolute inset-0 -z-10 h-[50vh]">
+                <Image
+                    src="https://images.unsplash.com/photo-1543269865-0a740d43b90c?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+                    alt="Volunteers working together"
+                    fill
+                    className="object-cover"
+                    data-ai-hint="volunteers community"
+                />
+                <div className="absolute inset-0 bg-black/60" />
+            </div>
+            <div className="container px-4 md:px-6 py-12 md:py-24 lg:py-32 relative text-center">
+                 <Button variant="outline" size="icon" className="absolute top-4 left-4 sm:top-8 sm:left-8 bg-background/50" onClick={() => router.back()}>
+                    <ArrowLeft className="h-4 w-4" />
+                    <span className="sr-only">Kembali</span>
+                </Button>
+                <div className="mx-auto max-w-3xl text-white">
+                    <h1 className="text-4xl font-bold font-headline tracking-tighter sm:text-5xl">Mari Berkolaborasi dalam Kebaikan</h1>
+                    <p className="mt-4 text-lg text-background/80">
+                    Kami percaya kekuatan terbesar datang dari kebersamaan. SIMZAKAT Digital membuka pintu seluas-luasnya bagi berbagai pihak untuk bersinergi dan memperluas jangkauan manfaat.
+                    </p>
                 </div>
-                <h3 className="text-lg font-bold font-headline">{type.title}</h3>
-                <p className="text-sm text-muted-foreground mt-2">{type.description}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mx-auto mt-16 max-w-3xl text-center p-8 bg-secondary rounded-lg">
-            <h2 className="text-2xl font-bold font-headline">Siap Menjadi Bagian dari Perubahan?</h2>
-            <p className="mt-2 text-muted-foreground">Hubungi tim kemitraan kami untuk mendiskusikan ide dan peluang kolaborasi lebih lanjut.</p>
-            <Button size="lg" className="mt-6">
-              <a href="mailto:kemitraan@simzakat.com">Email: kemitraan@simzakat.com</a>
-            </Button>
-          </div>
+            </div>
+        </div>
+
+        <div className="py-16 bg-background">
+            <div className="container mx-auto px-4 md:px-6">
+                <div className="mx-auto mt-8 grid max-w-5xl gap-8 sm:grid-cols-1 md:grid-cols-3">
+                    {collaborationTypes.map((type) => (
+                    <div key={type.title} className="flex flex-col items-center text-center p-6 rounded-lg border bg-card hover:shadow-lg transition-shadow">
+                        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
+                        <type.icon className="h-8 w-8 text-primary" />
+                        </div>
+                        <h3 className="text-lg font-bold font-headline">{type.title}</h3>
+                        <p className="text-sm text-muted-foreground mt-2">{type.description}</p>
+                    </div>
+                    ))}
+                </div>
+                <div className="mx-auto mt-16 max-w-3xl text-center p-8 bg-secondary rounded-lg">
+                    <h2 className="text-2xl font-bold font-headline">Siap Menjadi Bagian dari Perubahan?</h2>
+                    <p className="mt-2 text-muted-foreground">Hubungi tim kemitraan kami untuk mendiskusikan ide dan peluang kolaborasi lebih lanjut.</p>
+                    <Button size="lg" className="mt-6">
+                    <a href="mailto:kemitraan@simzakat.com">Email: kemitraan@simzakat.com</a>
+                    </Button>
+                </div>
+            </div>
         </div>
       </main>
       <footer className="flex flex-col gap-2 sm:flex-row py-6 w-full shrink-0 items-center px-4 md:px-6 border-t">

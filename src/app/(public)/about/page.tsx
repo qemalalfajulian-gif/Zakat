@@ -1,6 +1,7 @@
 'use client';
 
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
@@ -16,27 +17,40 @@ export default function AboutPage() {
               <ArrowLeft className="h-4 w-4" />
               <span className="sr-only">Kembali</span>
            </Button>
-          <div className="mx-auto max-w-3xl">
-            <div className="space-y-6">
+          <div className="mx-auto max-w-5xl">
+            <div className="text-center mb-12">
               <h1 className="text-4xl font-bold font-headline tracking-tighter sm:text-5xl">Tentang SIMZAKAT Digital</h1>
-              <p className="text-lg text-muted-foreground">
-                SIMZAKAT Digital adalah sebuah platform inovatif yang dirancang untuk merevolusi cara pengelolaan dan penyaluran dana zakat, infaq, dan sedekah (ZIS). Kami hadir untuk menjembatani antara kedermawanan para muzakki (pemberi zakat) dengan kebutuhan para mustahik (penerima zakat) secara transparan, akuntabel, dan efisien.
+              <p className="mt-4 max-w-3xl mx-auto text-lg text-muted-foreground">
+                Menjembatani kedermawanan Anda dengan mereka yang membutuhkan melalui teknologi yang amanah, transparan, dan efisien.
               </p>
-              <h2 className="text-2xl font-bold font-headline">Visi Kami</h2>
-              <p className="text-muted-foreground">
-                Menjadi platform pengelolaan zakat digital terdepan yang amanah, profesional, dan memberikan dampak maksimal bagi pemberdayaan umat.
-              </p>
-              <h2 className="text-2xl font-bold font-headline">Misi Kami</h2>
-              <ul className="list-disc list-inside space-y-2 text-muted-foreground">
-                <li>Menyediakan sistem yang mudah digunakan bagi muzakki untuk menunaikan kewajiban zakatnya.</li>
-                <li>Melakukan verifikasi dan pendataan mustahik secara cermat untuk memastikan bantuan tepat sasaran.</li>
-                <li>Menjamin transparansi penuh dalam setiap alur transaksi, mulai dari penerimaan hingga penyaluran.</li>
-                <li>Mengimplementasikan program-program pemberdayaan yang efektif untuk meningkatkan kesejahteraan mustahik.</li>
-                <li>Memanfaatkan teknologi terkini untuk mengoptimalkan efisiensi operasional dan pelaporan.</li>
-              </ul>
-              <p className="text-lg text-muted-foreground pt-4">
-                Dengan semangat gotong royong dan pemanfaatan teknologi, kami percaya bahwa potensi zakat dapat dimaksimalkan untuk membangun masyarakat yang lebih adil dan sejahtera. Mari bergabung bersama kami untuk menyebarkan lebih banyak kebaikan.
-              </p>
+            </div>
+            <div className="grid md:grid-cols-2 gap-12 items-center">
+              <div className="space-y-6">
+                <p className="text-lg text-muted-foreground">
+                  SIMZAKAT Digital adalah sebuah platform inovatif yang dirancang untuk merevolusi cara pengelolaan dan penyaluran dana zakat, infaq, dan sedekah (ZIS). Kami hadir untuk menjembatani antara kedermawanan para muzakki (pemberi zakat) dengan kebutuhan para mustahik (penerima zakat) secara transparan, akuntabel, dan efisien.
+                </p>
+                <h2 className="text-2xl font-bold font-headline">Visi Kami</h2>
+                <p className="text-muted-foreground">
+                  Menjadi platform pengelolaan zakat digital terdepan yang amanah, profesional, dan memberikan dampak maksimal bagi pemberdayaan umat.
+                </p>
+                <h2 className="text-2xl font-bold font-headline">Misi Kami</h2>
+                <ul className="list-disc list-inside space-y-2 text-muted-foreground">
+                  <li>Menyediakan sistem yang mudah digunakan bagi muzakki untuk menunaikan kewajiban zakatnya.</li>
+                  <li>Melakukan verifikasi dan pendataan mustahik secara cermat untuk memastikan bantuan tepat sasaran.</li>
+                  <li>Menjamin transparansi penuh dalam setiap alur transaksi, mulai dari penerimaan hingga penyaluran.</li>
+                  <li>Mengimplementasikan program-program pemberdayaan yang efektif untuk meningkatkan kesejahteraan mustahik.</li>
+                </ul>
+              </div>
+              <div className="aspect-w-4 aspect-h-3 rounded-xl overflow-hidden shadow-xl">
+                 <Image
+                    src="https://images.unsplash.com/photo-1579154267258-c0ef7b28a95b?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+                    alt="Team collaboration"
+                    width={800}
+                    height={600}
+                    className="object-cover"
+                    data-ai-hint="team discussion"
+                 />
+              </div>
             </div>
           </div>
         </div>
