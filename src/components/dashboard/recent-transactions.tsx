@@ -11,9 +11,10 @@ import { useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { collection, getDocs, Timestamp, query, where, orderBy, limit as firestoreLimit, doc, Query } from 'firebase/firestore';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { deleteDocumentNonBlocking, clearCache } from '@/lib/client-db';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { getCachedData } from '@/lib/client-db';
 
 export type Transaction = {
   id?: string;
@@ -42,38 +43,21 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
 
       try {
         setIsLoading(true);
-        const transactionsCollection = collection(firestore, 'zakat_transactions');
-        
-        let q: Query;
-        if (publicOnly) {
-            // Query for public donations. No orderBy to avoid needing a composite index.
-            // We will sort client-side.
-            q = query(transactionsCollection, where('source', '==', 'public'), firestoreLimit(queryLimit));
-        } else {
-            // Default query for recent transactions. This index is simple and exists by default.
-            q = query(transactionsCollection, orderBy('transactionDate', 'desc'), firestoreLimit(queryLimit));
-        }
-        
-        const snapshot = await getDocs(q);
-        
-        let fetchedTransactions = snapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data() as Omit<Transaction, 'id'>
-        }));
+        let fetchedTransactions = await getCachedData(firestore, 'zakat_transactions');
 
-        // If we fetched public only donations, sort them now on the client
         if (publicOnly) {
-          fetchedTransactions.sort((a, b) => b.transactionDate.toMillis() - a.transactionDate.toMillis());
+          fetchedTransactions = fetchedTransactions.filter(t => t.source === 'public');
         }
 
-        setTransactions(fetchedTransactions);
+        fetchedTransactions.sort((a, b) => {
+            const dateA = a.transactionDate.toDate ? a.transactionDate.toDate() : new Date(a.transactionDate.seconds * 1000);
+            const dateB = b.transactionDate.toDate ? b.transactionDate.toDate() : new Date(b.transactionDate.seconds * 1000);
+            return dateB.getTime() - dateA.getTime();
+        });
+        
+        setTransactions(fetchedTransactions.slice(0, queryLimit));
       } catch (err: any) {
-        let errorMessage = 'Gagal memuat transaksi. ';
-        if (err.message.includes('requires an index')) {
-          errorMessage += `The query requires an index. You can create it here: ${err.message.substring(err.message.indexOf('https://'))}`;
-        } else {
-          errorMessage += err.message;
-        }
+        let errorMessage = 'Gagal memuat transaksi. ' + err.message;
         setError(errorMessage);
         console.error(err);
       } finally {
@@ -88,6 +72,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
     if (!firestore) return;
     const docRef = doc(firestore, 'zakat_transactions', id);
     deleteDocumentNonBlocking(docRef);
+    clearCache('zakat_transactions');
     setTransactions(prev => prev.filter(t => t.id !== id));
     toast({
       title: 'Berhasil',
@@ -102,7 +87,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
      if (!firestore) return;
      const docRef = doc(firestore, 'zakat_transactions', id);
      setDocumentNonBlocking(docRef, { status: status }, { merge: true });
-     
+     clearCache('zakat_transactions');
      setTransactions(prev => prev.map(t => t.id === id ? { ...t, status } : t));
      
      toast({
@@ -120,8 +105,9 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
   };
   
   const formatDate = (timestamp: Timestamp) => {
-    if (!timestamp?.toDate) return 'Tanggal tidak valid';
-    return timestamp.toDate().toLocaleDateString('id-ID', {
+    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp.seconds * 1000);
+    if (isNaN(date.getTime())) return 'Tanggal tidak valid';
+    return date.toLocaleDateString('id-ID', {
         day: '2-digit',
         month: 'long',
         year: 'numeric'

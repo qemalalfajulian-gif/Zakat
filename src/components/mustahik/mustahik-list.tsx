@@ -10,9 +10,10 @@ import { Badge } from '@/components/ui/badge';
 import { useFirestore } from '@/firebase';
 import { collection, getDocs, doc } from 'firebase/firestore';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { deleteDocumentNonBlocking, clearCache } from '@/lib/client-db';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardDescription, CardTitle } from '../ui/card';
+import { getCachedData } from '@/lib/client-db';
 
 interface MustahikListProps {
   onEdit: (mustahik: Mustahik) => void;
@@ -31,10 +32,8 @@ export function MustahikList({ onEdit, onDataChange }: MustahikListProps) {
       if (!firestore) return;
       try {
         setIsLoading(true);
-        const mustahiksCollection = collection(firestore, 'mustahiks');
-        const snapshot = await getDocs(mustahiksCollection);
-        const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mustahik));
-        setMustahiks(data);
+        const data = await getCachedData(firestore, 'mustahiks');
+        setMustahiks(data as Mustahik[]);
       } catch (err: any) {
         setError("Gagal memuat data mustahik. " + err.message);
       } finally {
@@ -48,6 +47,7 @@ export function MustahikList({ onEdit, onDataChange }: MustahikListProps) {
     if (!firestore) return;
     const docRef = doc(firestore, 'mustahiks', id);
     deleteDocumentNonBlocking(docRef);
+    clearCache('mustahiks');
     toast({ title: 'Berhasil', description: 'Data mustahik berhasil dihapus.' });
     onDataChange();
   };

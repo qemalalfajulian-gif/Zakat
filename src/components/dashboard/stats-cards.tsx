@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, HeartHandshake, ArrowDown, ArrowUp, Loader2 } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { collection, getDocs, query, where,getCountFromServer } from 'firebase/firestore';
+import { getCachedData } from '@/lib/client-db';
 
 export function StatsCards() {
   const firestore = useFirestore();
@@ -22,14 +23,11 @@ export function StatsCards() {
       setIsLoading(true);
 
       try {
-        const transactionsCollection = collection(firestore, 'zakat_transactions');
-        const muzakkiCollection = collection(firestore, 'muzakkis');
-        const mustahikCollection = collection(firestore, 'mustahiks');
+        const transactions = await getCachedData(firestore, 'zakat_transactions');
+        const muzakkiCount = (await getCachedData(firestore, 'muzakkis')).length;
+        const mustahikCount = (await getCachedData(firestore, 'mustahiks')).length;
 
-        // Get transactions
-        const transactionsSnapshot = await getDocs(transactionsCollection);
-        const { totalPenerimaan, totalPenyaluran } = transactionsSnapshot.docs.reduce((acc, doc) => {
-          const data = doc.data();
+        const { totalPenerimaan, totalPenyaluran } = transactions.reduce((acc, data) => {
           if (data.type === 'Penerimaan') {
             acc.totalPenerimaan += data.amount;
           } else if (data.type === 'Penyaluran') {
@@ -37,12 +35,6 @@ export function StatsCards() {
           }
           return acc;
         }, { totalPenerimaan: 0, totalPenyaluran: 0 });
-
-        // Get counts
-        const muzakkiCountSnapshot = await getCountFromServer(muzakkiCollection);
-        const mustahikCountSnapshot = await getCountFromServer(mustahikCollection);
-        const muzakkiCount = muzakkiCountSnapshot.data().count;
-        const mustahikCount = mustahikCountSnapshot.data().count;
 
         setStats({
           totalPenerimaan,

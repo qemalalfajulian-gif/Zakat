@@ -16,6 +16,7 @@ import { id } from 'date-fns/locale';
 import { useFirestore } from '@/firebase';
 import { collection, getDocs, Timestamp, query } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
+import { getCachedData } from '@/lib/client-db';
 
 
 const chartConfig = {
@@ -30,6 +31,7 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 type Transaction = {
+  id: string;
   amount: number;
   zakatType: 'maal' | 'fitrah';
   transactionDate: Timestamp;
@@ -61,16 +63,14 @@ export function ZakatChart() {
             const sixMonthsAgo = startOfMonth(subMonths(now, 5));
 
             try {
-                // 2. Fetch ALL transactions without server-side filtering
-                const transactionsCollection = collection(firestore, 'zakat_transactions');
-                const q = query(transactionsCollection);
-                const snapshot = await getDocs(q);
+                // 2. Fetch transactions from cache/Firestore
+                const transactions = await getCachedData(firestore, 'zakat_transactions');
 
                 // 3. Process data on the client-side
-                snapshot.forEach(doc => {
-                    const t = doc.data() as Transaction;
+                transactions.forEach(t => {
                     if (t.transactionDate && t.type === 'Penerimaan') {
-                        const transactionDate = t.transactionDate.toDate();
+                        // The data from cache might have Timestamps or be plain objects
+                        const transactionDate = t.transactionDate.toDate ? t.transactionDate.toDate() : new Date(t.transactionDate.seconds * 1000);
                         
                         // Client-side date filtering
                         if (transactionDate >= sixMonthsAgo) {

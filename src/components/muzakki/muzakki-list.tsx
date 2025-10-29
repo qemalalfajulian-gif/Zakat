@@ -9,9 +9,10 @@ import type { Muzakki } from '@/app/(admin)/muzakki/page';
 import { useFirestore } from '@/firebase';
 import { collection, getDocs, doc } from 'firebase/firestore';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { deleteDocumentNonBlocking, clearCache } from '@/lib/client-db';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardDescription, CardTitle } from '../ui/card';
+import { getCachedData } from '@/lib/client-db';
 
 interface MuzakkiListProps {
   onEdit: (muzakki: Muzakki) => void;
@@ -30,10 +31,8 @@ export function MuzakkiList({ onEdit, onDataChange }: MuzakkiListProps) {
       if (!firestore) return;
       try {
         setIsLoading(true);
-        const muzakkisCollection = collection(firestore, 'muzakkis');
-        const snapshot = await getDocs(muzakkisCollection);
-        const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Muzakki));
-        setMuzakkis(data);
+        const data = await getCachedData(firestore, 'muzakkis');
+        setMuzakkis(data as Muzakki[]);
       } catch (err: any) {
         setError("Gagal memuat data muzakki. " + err.message);
       } finally {
@@ -47,6 +46,7 @@ export function MuzakkiList({ onEdit, onDataChange }: MuzakkiListProps) {
     if (!firestore) return;
     const docRef = doc(firestore, 'muzakkis', id);
     deleteDocumentNonBlocking(docRef);
+    clearCache('muzakkis');
     toast({ title: 'Berhasil', description: 'Data muzakki berhasil dihapus.' });
     onDataChange();
   };
