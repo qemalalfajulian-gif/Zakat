@@ -1,11 +1,74 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import { QuickActions } from '@/components/dashboard/quick-actions';
-import { SeedDatabaseCard } from '@/components/dashboard/seed-database-card';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { useFirestore } from '@/firebase';
+import { seedDatabase } from '@/lib/seed-data';
+import { useToast } from '@/hooks/use-toast';
+import { Database, Sparkles, CheckCircle } from 'lucide-react';
 
 export default function DashboardPage() {
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const [isSeeding, setIsSeeding] = useState(true);
+  const [seedingMessage, setSeedingMessage] = useState('Memeriksa dan menyiapkan database...');
+
+  useEffect(() => {
+    const autoSeed = async () => {
+      if (!firestore) return;
+
+      try {
+        await seedDatabase(firestore);
+        setSeedingMessage('Data contoh berhasil dimuat. Aplikasi siap digunakan.');
+        toast({
+          title: 'Database Siap',
+          description: 'Data contoh telah berhasil ditambahkan ke database.',
+        });
+      } catch (e: any) {
+        if (e.message.includes('already contains data')) {
+          setSeedingMessage('Database sudah terisi. Tidak ada tindakan yang diperlukan.');
+        } else {
+          setSeedingMessage(`Gagal menyiapkan database: ${e.message}`);
+          toast({
+            variant: 'destructive',
+            title: 'Gagal Menyiapkan Database',
+            description: e.message || 'Terjadi kesalahan saat mengisi data contoh.',
+          });
+        }
+      } finally {
+        setIsSeeding(false);
+      }
+    };
+
+    autoSeed();
+  }, [firestore, toast]);
+
   return (
     <div className="flex flex-col gap-8">
-      <SeedDatabaseCard />
+      
+      <Card className="border-primary/20 bg-primary/5">
+        <CardHeader>
+          <CardTitle className="font-headline flex items-center gap-2">
+            <Sparkles className="h-6 w-6 text-primary" />
+            Status Database
+          </CardTitle>
+          <CardDescription>
+            Proses pengisian data contoh (muzakki, mustahik, dan transaksi) berjalan otomatis saat aplikasi pertama kali dimuat.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-3">
+              {isSeeding ? (
+                <Database className="h-5 w-5 text-primary animate-pulse" />
+              ) : (
+                <CheckCircle className="h-5 w-5 text-green-600" />
+              )}
+              <p className="text-sm text-muted-foreground font-medium">{seedingMessage}</p>
+          </div>
+        </CardContent>
+      </Card>
+      
       <Card>
           <CardHeader>
             <CardTitle className="font-headline">Dasbor Stabil</CardTitle>
