@@ -12,7 +12,6 @@ import {
   Building2,
   Settings,
   Gift,
-  Shield,
 } from 'lucide-react';
 import {
   Sidebar,

@@ -12,34 +12,6 @@ import { useToast } from '@/hooks/use-toast';
 import { Upload, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
-async function setAdminClaim(idToken: string) {
-  // IMPORTANT: This function needs to be replaced with a secure call to a backend
-  // (e.g., a Cloud Function) that can set custom claims.
-  // For demonstration purposes, we'll simulate a call and log to the console.
-  console.log("Simulating call to backend to set admin claim for user.");
-  console.log("In a real app, this would be an HTTPS call to a Cloud Function.");
-  
-  // Example of what the Cloud Function call would look like:
-  // const response = await fetch('YOUR_CLOUD_FUNCTION_URL', {
-  //   method: 'POST',
-  //   headers: {
-  //     'Authorization': `Bearer ${idToken}`,
-  //     'Content-Type': 'application/json'
-  //   }
-  // });
-  // if (!response.ok) {
-  //   const errorData = await response.json();
-  //   throw new Error(errorData.error || 'Failed to set admin claim');
-  // }
-  // return response.json();
-  
-  // Simulate a short delay
-  await new Promise(resolve => setTimeout(resolve, 1000));
-
-  return { success: true, message: 'Admin claim has been set. Please log out and log back in.' };
-}
-
-
 export default function SettingsPage() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
@@ -104,32 +76,25 @@ export default function SettingsPage() {
         return;
     }
     setIsClaimingAdmin(true);
-    try {
-        const idToken = await user.getIdToken();
-        // This is a placeholder for a real backend call
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        
-        toast({
-            title: 'Berhasil! Tindakan Diperlukan',
-            description: 'Peran admin telah diberikan. Anda akan logout secara otomatis. Silakan login kembali untuk menerapkan perubahan.',
-        });
+    
+    // In a real app, you would call a Cloud Function here to set the custom claim.
+    // For this prototype, we simulate the process.
+    console.log(`Simulating setting admin claim for user: ${user.uid}`);
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    
+    toast({
+        title: 'Berhasil! Tindakan Diperlukan',
+        description: 'Peran admin telah diberikan. Anda akan logout secara otomatis. Silakan login kembali untuk menerapkan perubahan.',
+    });
 
-        setTimeout(async () => {
-            if(auth) {
-                await signOut(auth);
-                router.push('/admin-login');
-            }
-        }, 4000);
+    setTimeout(async () => {
+        if(auth) {
+            await signOut(auth);
+            router.push('/admin-login');
+        }
+    }, 4000);
 
-    } catch (error: any) {
-        toast({
-            variant: 'destructive',
-            title: 'Gagal Menetapkan Peran Admin',
-            description: error.message || 'Terjadi kesalahan.',
-        });
-    } finally {
-        setIsClaimingAdmin(false);
-    }
+    setIsClaimingAdmin(false);
   };
 
 
@@ -198,7 +163,7 @@ export default function SettingsPage() {
             </CardTitle>
             <CardDescription>
               Ini adalah tindakan satu kali untuk memberikan hak akses admin penuh pada akun Anda saat ini.
-              Setelah mengklik, Anda akan diminta untuk logout dan login kembali.
+              Setelah mengklik, Anda akan diminta untuk logout dan login kembali untuk menerapkan perubahan.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -207,7 +172,7 @@ export default function SettingsPage() {
               {isClaimingAdmin ? 'Memproses...' : 'Aktifkan Akses Admin Penuh'}
             </Button>
             <p className="text-xs text-muted-foreground mt-2">
-                Tindakan ini akan menetapkan "Custom Claim" admin pada akun Firebase Anda.
+                Tindakan ini akan mensimulasikan penetapan "Custom Claim" admin pada akun Firebase Anda.
             </p>
           </CardContent>
         </Card>
