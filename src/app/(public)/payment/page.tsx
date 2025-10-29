@@ -1,16 +1,16 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Building2, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Building2, CheckCircle, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { addDocumentNonBlocking, useFirestore } from '@/firebase';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { addDocumentNonBlocking, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { collection, serverTimestamp, doc } from 'firebase/firestore';
 import Image from 'next/image';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function PaymentForm() {
   const router = useRouter();
@@ -27,7 +27,9 @@ function PaymentForm() {
   const amount = searchParams.get('amount') || '0';
   const zakatType = searchParams.get('type');
   
-  const qrisImage = PlaceHolderImages.find(img => img.id === 'qris-code');
+  // Get QRIS image URL from Firestore
+  const qrisDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'site_settings', 'qris_image') : null, [firestore]);
+  const { data: qrisSetting, isLoading: isQrisLoading } = useDoc<{ imageUrl: string }>(qrisDocRef);
 
   const formatCurrency = (value: string | number) => {
     const num = Number(String(value).replace(/[^0-9]/g, ''));
@@ -96,15 +98,20 @@ function PaymentForm() {
         </CardHeader>
         <CardContent className="space-y-4">
             <div className="flex justify-center">
-                {qrisImage && (
+                {isQrisLoading ? (
+                  <Skeleton className="h-[300px] w-[300px] rounded-lg" />
+                ) : qrisSetting?.imageUrl ? (
                     <Image 
-                        src={qrisImage.imageUrl}
-                        alt={qrisImage.description}
+                        src={qrisSetting.imageUrl}
+                        alt="Kode Pembayaran QRIS"
                         width={300}
                         height={300}
                         className="rounded-lg border p-2"
-                        data-ai-hint={qrisImage.imageHint}
                     />
+                ) : (
+                  <div className="h-[300px] w-[300px] flex items-center justify-center rounded-lg border-2 border-dashed">
+                    <p className="text-sm text-muted-foreground text-center">Gambar QRIS belum diatur oleh admin.</p>
+                  </div>
                 )}
             </div>
              <div className="mt-4 rounded-lg border bg-muted/50 p-4 text-center">
@@ -116,7 +123,7 @@ function PaymentForm() {
             </p>
         </CardContent>
         <CardFooter>
-            <Button className="w-full" onClick={handleConfirmPayment} disabled={isLoading}>
+            <Button className="w-full" onClick={handleConfirmPayment} disabled={isLoading || isQrisLoading || !qrisSetting?.imageUrl}>
                 {isLoading ? 'Memproses...' : (
                     <>
                         <CheckCircle className="mr-2 h-4 w-4" />

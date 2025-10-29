@@ -6,13 +6,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useAuth, useUser, useFirestore } from '@/firebase';
+import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
 import { updateProfile, signOut } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
-import { Upload, Trash2, AlertTriangle } from 'lucide-react';
+import { Upload, Trash2, AlertTriangle, Image as ImageIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { deleteAllData } from '@/lib/delete-all-data';
+import { doc } from 'firebase/firestore';
 
 
 export default function SettingsPage() {
@@ -24,10 +25,17 @@ export default function SettingsPage() {
 
   const [displayName, setDisplayName] = useState('');
   const [photoURL, setPhotoURL] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const [qrisImageUrl, setQrisImageUrl] = useState('');
+  const [isSavingQris, setIsSavingQris] = useState(false);
+
+  // Firestore reference for QRIS image setting
+  const qrisDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'site_settings', 'qris_image') : null, [firestore]);
+  const { data: qrisSetting, isLoading: isQrisLoading } = useDoc<{ imageUrl: string }>(qrisDocRef);
 
   useEffect(() => {
     if (user) {
@@ -35,6 +43,12 @@ export default function SettingsPage() {
       setPhotoURL(user.photoURL || '');
     }
   }, [user]);
+
+  useEffect(() => {
+    if (qrisSetting) {
+      setQrisImageUrl(qrisSetting.imageUrl || '');
+    }
+  }, [qrisSetting]);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -51,10 +65,10 @@ export default function SettingsPage() {
     fileInputRef.current?.click();
   };
 
-  const handleSave = async () => {
+  const handleSaveProfile = async () => {
     if (!user) return;
 
-    setIsSaving(true);
+    setIsSavingProfile(true);
     try {
       await updateProfile(user, {
         displayName: displayName,
@@ -71,10 +85,21 @@ export default function SettingsPage() {
         description: error.message || 'Terjadi kesalahan saat menyimpan profil.',
       });
     } finally {
-      setIsSaving(false);
+      setIsSavingProfile(false);
     }
   };
   
+  const handleSaveQris = () => {
+    if (!qrisDocRef) return;
+    setIsSavingQris(true);
+    setDocumentNonBlocking(qrisDocRef, { imageUrl: qrisImageUrl }, { merge: true });
+    toast({
+        title: 'Gambar QRIS Diperbarui',
+        description: 'URL gambar QRIS telah berhasil disimpan.',
+    });
+    setIsSavingQris(false);
+  }
+
   const handleDeleteAllData = async () => {
     if (!firestore) return;
     setIsDeleting(true);
@@ -148,10 +173,43 @@ export default function SettingsPage() {
                 disabled
               />
             </div>
-            <Button onClick={handleSave} disabled={isSaving}>
-              {isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}
+            <Button onClick={handleSaveProfile} disabled={isSavingProfile}>
+              {isSavingProfile ? 'Menyimpan...' : 'Simpan Perubahan'}
             </Button>
           </CardContent>
+        </Card>
+
+        <Card>
+            <CardHeader>
+                <CardTitle className="font-headline flex items-center gap-2">
+                    <ImageIcon />
+                    Pengaturan Situs
+                </CardTitle>
+                <CardDescription>Kelola gambar dan konten yang ditampilkan di situs publik.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="qrisImageUrl">URL Gambar QRIS</Label>
+                  <Input
+                    id="qrisImageUrl"
+                    value={qrisImageUrl}
+                    onChange={(e) => setQrisImageUrl(e.target.value)}
+                    placeholder="https://example.com/qris.png"
+                    disabled={isQrisLoading}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Tempelkan URL gambar (JPG/PNG) untuk kode QRIS yang akan ditampilkan di halaman pembayaran.
+                  </p>
+                </div>
+                {qrisImageUrl && (
+                    <div className="flex justify-center">
+                        <img src={qrisImageUrl} alt="Preview QRIS" className="max-w-xs rounded-lg border p-2" />
+                    </div>
+                )}
+                <Button onClick={handleSaveQris} disabled={isSavingQris || isQrisLoading}>
+                    {isSavingQris ? 'Menyimpan...' : 'Simpan Gambar QRIS'}
+                </Button>
+            </CardContent>
         </Card>
 
         <Card className="border-destructive">
@@ -204,5 +262,3 @@ export default function SettingsPage() {
     </>
   );
 }
-
-    
