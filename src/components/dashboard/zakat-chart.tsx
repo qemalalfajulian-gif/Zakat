@@ -11,11 +11,11 @@ import {
   ChartLegend,
   ChartLegendContent,
 } from '@/components/ui/chart';
-import { Skeleton } from '@/components/ui/skeleton';
 import { subMonths, startOfMonth, format, isSameMonth } from 'date-fns';
 import { id } from 'date-fns/locale';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where, Timestamp } from 'firebase/firestore';
+import { sampleTransactions } from '@/lib/seed-data';
+import { Timestamp } from 'firebase/firestore';
+
 
 const chartConfig = {
   'Zakat Maal': {
@@ -32,25 +32,10 @@ type Transaction = {
   amount: number;
   zakatType: 'maal' | 'fitrah';
   transactionDate: Timestamp;
-  type: 'Penerimaan';
+  type: 'Penerimaan' | 'Penyaluran';
 };
 
 export function ZakatChart() {
-  const firestore = useFirestore();
-
-  const sixMonthsAgo = useMemo(() => subMonths(new Date(), 5), []);
-
-  const transactionsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(
-      collection(firestore, 'zakat_transactions'),
-      where('transactionDate', '>=', startOfMonth(sixMonthsAgo)),
-      where('type', '==', 'Penerimaan')
-    );
-  }, [firestore, sixMonthsAgo]);
-
-  const { data: transactions, isLoading } = useCollection<Transaction>(transactionsQuery);
-
   const chartData = useMemo(() => {
     const monthlyTotals = Array(6).fill(0).map((_, index) => {
         const monthDate = subMonths(new Date(), 5 - index);
@@ -61,24 +46,22 @@ export function ZakatChart() {
         };
       });
 
-    if (transactions) {
-      transactions.forEach(t => {
-        if (t.transactionDate) {
-          const transactionDate = t.transactionDate.toDate();
-          const monthIndex = monthlyTotals.findIndex(month => isSameMonth(new Date(month.date), transactionDate));
-          if (monthIndex !== -1) {
-             if (t.zakatType === 'maal') {
-                monthlyTotals[monthIndex]['Zakat Maal'] += t.amount;
-             } else if (t.zakatType === 'fitrah') {
-                monthlyTotals[monthIndex]['Zakat Fitrah'] += t.amount;
-             }
-          }
+    sampleTransactions.forEach(t => {
+      if (t.transactionDate && t.type === 'Penerimaan') {
+        const transactionDate = t.transactionDate.toDate();
+        const monthIndex = monthlyTotals.findIndex(month => isSameMonth(new Date(month.date), transactionDate));
+        if (monthIndex !== -1) {
+           if (t.zakatType === 'maal') {
+              monthlyTotals[monthIndex]['Zakat Maal'] += t.amount;
+           } else if (t.zakatType === 'fitrah') {
+              monthlyTotals[monthIndex]['Zakat Fitrah'] += t.amount;
+           }
         }
-      });
-    }
+      }
+    });
 
     return monthlyTotals;
-  }, [transactions]);
+  }, []);
 
 
   const formatCurrency = (value: number) => {
@@ -93,15 +76,10 @@ export function ZakatChart() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-headline">Grafik Penerimaan Zakat</CardTitle>
-        <CardDescription>Penerimaan Zakat 6 Bulan Terakhir</CardDescription>
+        <CardTitle className="font-headline">Grafik Penerimaan Zakat (Data Internal)</CardTitle>
+        <CardDescription>Penerimaan Zakat 6 Bulan Terakhir (data internal)</CardDescription>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
-          <div className="flex h-[300px] w-full items-center justify-center">
-            <Skeleton className="h-full w-full" />
-          </div>
-        ) : (
           <ChartContainer config={chartConfig} className="min-h-[300px] w-full">
             <BarChart data={chartData} accessibilityLayer>
               <CartesianGrid vertical={false} />
@@ -122,7 +100,6 @@ export function ZakatChart() {
               <Bar dataKey="Zakat Fitrah" fill="var(--color-Zakat Fitrah)" radius={4} />
             </BarChart>
           </ChartContainer>
-        )}
       </CardContent>
     </Card>
   );
