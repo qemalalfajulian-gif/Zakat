@@ -6,13 +6,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowRight, MoreHorizontal, Pencil, Trash2, Loader2 } from 'lucide-react';
-import { useFirestore } from '@/firebase';
+import { ArrowRight, MoreHorizontal, Pencil, Trash2, Loader2, CheckCircle } from 'lucide-react';
+import { useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { collection, getDocs, Timestamp, query, where, orderBy, limit as firestoreLimit, doc, Query } from 'firebase/firestore';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 export type Transaction = {
   id?: string;
@@ -25,6 +26,7 @@ export type Transaction = {
   muzakkiId?: string;
   mustahikId?: string;
   email?: string;
+  status?: 'pending' | 'success';
 };
 
 export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, showAllLink = true, onDelete }) {
@@ -96,6 +98,19 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
     }
   };
 
+  const handleStatusChange = (id: string, status: 'pending' | 'success') => {
+     if (!firestore) return;
+     const docRef = doc(firestore, 'zakat_transactions', id);
+     setDocumentNonBlocking(docRef, { status: status }, { merge: true });
+     
+     setTransactions(prev => prev.map(t => t.id === id ? { ...t, status } : t));
+     
+     toast({
+      title: 'Status Diperbarui',
+      description: `Status transaksi telah diubah menjadi ${status === 'success' ? 'Berhasil' : 'Tertunda'}.`,
+    });
+  }
+
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
@@ -112,10 +127,6 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
         year: 'numeric'
     });
   }
-
-  const getTypeLabel = (type: 'Penerimaan' | 'Penyaluran') => {
-    return type === 'Penerimaan' ? 'Penerimaan' : 'Penyaluran';
-  };
   
   const cardTitle = publicOnly ? 'Donasi Publik' : 'Transaksi Terkini';
   const cardDescription = publicOnly ? 'Daftar donasi yang diterima dari halaman publik.' : `Menampilkan ${transactions.length} transaksi zakat terakhir.`;
@@ -148,6 +159,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
             <TableHeader>
                 <TableRow>
                 <TableHead>Nama & Tanggal</TableHead>
+                <TableHead className="hidden md:table-cell">Status</TableHead>
                 <TableHead className="hidden sm:table-cell">Tipe</TableHead>
                 <TableHead className="hidden lg:table-cell">Kategori</TableHead>
                 <TableHead className="text-right">Jumlah</TableHead>
@@ -164,12 +176,21 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
                         {transaction.transactionDate ? formatDate(transaction.transactionDate) : 'Tanggal tidak tersedia'}
                     </div>
                     </TableCell>
+                     <TableCell className="hidden md:table-cell">
+                        <Badge variant={transaction.status === 'success' ? 'default' : 'secondary'} className={
+                            transaction.status === 'success' ? 
+                            'bg-green-100 text-green-800 border-green-200' : 
+                            'bg-yellow-100 text-yellow-800 border-yellow-200'
+                        }>
+                            {transaction.status === 'success' ? 'Berhasil' : 'Tertunda'}
+                        </Badge>
+                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
                     <Badge
                         variant={transaction.type === 'Penerimaan' ? 'secondary' : 'destructive'}
                         className="capitalize"
                     >
-                        {getTypeLabel(transaction.type)}
+                        {transaction.type}
                     </Badge>
                     </TableCell>
                     <TableCell className="hidden lg:table-cell">{transaction.category}</TableCell>
@@ -182,13 +203,41 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
                                       <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                               </PopoverTrigger>
-                              <PopoverContent className="w-40">
-                                  <Button variant="ghost" className="w-full justify-start" disabled>
+                              <PopoverContent className="w-48 p-2">
+                                  <AlertDialog>
+                                      <AlertDialogTrigger asChild>
+                                        <Button variant="ghost" className="w-full justify-start text-sm p-2">
+                                            <CheckCircle className="mr-2 h-4 w-4" /> Ubah Status
+                                        </Button>
+                                      </AlertDialogTrigger>
+                                      <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Ubah Status Transaksi</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                Verifikasi pembayaran dan ubah status transaksi untuk <span className="font-bold">{transaction.name}</span>.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <div className="py-4">
+                                            <p className="text-sm text-muted-foreground">Pilih status baru:</p>
+                                            <Button 
+                                                variant="outline"
+                                                className="w-full mt-2"
+                                                onClick={() => handleStatusChange(transaction.id!, 'success')}
+                                            >
+                                                Tandai sebagai Berhasil
+                                            </Button>
+                                        </div>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Tutup</AlertDialogCancel>
+                                        </AlertDialogFooter>
+                                      </AlertDialogContent>
+                                  </AlertDialog>
+                                  <Button variant="ghost" className="w-full justify-start text-sm p-2" disabled>
                                       <Pencil className="mr-2 h-4 w-4" /> Edit
                                   </Button>
                                   <AlertDialog>
                                       <AlertDialogTrigger asChild>
-                                          <Button variant="ghost" className="w-full justify-start text-destructive hover:text-destructive">
+                                          <Button variant="ghost" className="w-full justify-start text-destructive hover:text-destructive text-sm p-2">
                                               <Trash2 className="mr-2 h-4 w-4" /> Hapus
                                           </Button>
                                       </AlertDialogTrigger>
@@ -213,7 +262,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
                 ))
                 ) : (
                 <TableRow>
-                    <TableCell colSpan={publicOnly ? 4 : 5} className="text-center h-24">Belum ada data transaksi.</TableCell>
+                    <TableCell colSpan={publicOnly ? 4 : 6} className="text-center h-24">Belum ada data transaksi.</TableCell>
                 </TableRow>
                 )}
             </TableBody>

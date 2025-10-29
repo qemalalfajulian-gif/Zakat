@@ -64,6 +64,7 @@ function PaymentForm() {
       category: zakatType === 'fitrah' ? 'Zakat Fitrah' : 'Zakat Maal',
       transactionDate: serverTimestamp(),
       source: 'public', // To identify public donations
+      status: 'pending', // Set status to pending for admin verification
     };
       
     const transactionsCollection = collection(firestore, 'zakat_transactions');
@@ -71,7 +72,7 @@ function PaymentForm() {
     
     toast({
       title: "Pembayaran Dikonfirmasi!",
-      description: "Terima kasih atas zakat Anda. Transaksi Anda telah berhasil dicatat.",
+      description: "Terima kasih atas zakat Anda. Transaksi Anda sedang diproses dan menunggu verifikasi.",
       className: "bg-green-100 border-green-300 text-green-800",
       duration: 5000,
     });
