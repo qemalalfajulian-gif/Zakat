@@ -1,11 +1,21 @@
+'use client';
+
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
 
 export default function AboutPage() {
+  const router = useRouter();
+
   return (
     <div className="flex flex-col min-h-screen">
       <main className="flex-1">
-        <div className="container px-4 md:px-6 py-12 md:py-24 lg:py-32">
+        <div className="container px-4 md:px-6 py-12 md:py-24 lg:py-32 relative">
+           <Button variant="outline" size="icon" className="absolute top-4 left-4 sm:top-8 sm:left-8" onClick={() => router.back()}>
+              <ArrowLeft className="h-4 w-4" />
+              <span className="sr-only">Kembali</span>
+           </Button>
           <div className="mx-auto max-w-3xl">
             <div className="space-y-6">
               <h1 className="text-4xl font-bold font-headline tracking-tighter sm:text-5xl">Tentang SIMZAKAT Digital</h1>

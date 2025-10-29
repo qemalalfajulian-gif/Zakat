@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Home, Info, Building2, LogIn } from 'lucide-react';
+import { Home, Info, Building2 } from 'lucide-react';
 import {
   Sidebar,
   SidebarHeader,
@@ -60,19 +60,6 @@ export function PublicSidebar() {
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
-            <SidebarMenuItem>
-                <SidebarMenuButton
-                    asChild
-                    isActive={pathname.startsWith('/admin-login')}
-                    tooltip="Admin Login"
-                    onClick={() => handleMenuClick('/admin-login')}
-                >
-                    <Link href="/admin-login">
-                        <LogIn />
-                        <span>Admin Login</span>
-                    </Link>
-                </SidebarMenuButton>
-            </SidebarMenuItem>
         </SidebarMenu>
       </SidebarContent>
       <SidebarFooter>
