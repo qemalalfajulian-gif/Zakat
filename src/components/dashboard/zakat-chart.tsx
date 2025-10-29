@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
@@ -11,10 +11,10 @@ import {
   ChartLegend,
   ChartLegendContent,
 } from '@/components/ui/chart';
-import { subMonths, format, isSameMonth } from 'date-fns';
+import { subMonths, format, startOfMonth, isWithinInterval } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { useFirestore } from '@/firebase';
-import { collection, getDocs, Timestamp, query, where } from 'firebase/firestore';
+import { collection, getDocs, Timestamp, query } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 
 
@@ -46,41 +46,54 @@ export function ZakatChart() {
             if (!firestore) return;
             setIsLoading(true);
 
-            const sixMonthsAgo = subMonths(new Date(), 5);
-            const monthlyTotals = Array(6).fill(0).map((_, index) => {
-                const monthDate = subMonths(new Date(), 5 - index);
+            // 1. Prepare the date structure for the last 6 months
+            const now = new Date();
+            const monthlyTotals = Array.from({ length: 6 }).map((_, index) => {
+                const monthDate = subMonths(now, 5 - index);
                 return {
                     date: format(monthDate, 'LLLL yyyy', { locale: id }),
+                    dateObj: startOfMonth(monthDate),
                     'Zakat Maal': 0,
                     'Zakat Fitrah': 0,
                 };
             });
             
+            const sixMonthsAgo = startOfMonth(subMonths(now, 5));
+
             try {
+                // 2. Fetch ALL transactions without server-side filtering
                 const transactionsCollection = collection(firestore, 'zakat_transactions');
-                const q = query(
-                    transactionsCollection, 
-                    where('type', '==', 'Penerimaan'), 
-                    where('transactionDate', '>=', sixMonthsAgo)
-                );
+                const q = query(transactionsCollection);
                 const snapshot = await getDocs(q);
 
+                // 3. Process data on the client-side
                 snapshot.forEach(doc => {
                     const t = doc.data() as Transaction;
-                    if (t.transactionDate) {
+                    if (t.transactionDate && t.type === 'Penerimaan') {
                         const transactionDate = t.transactionDate.toDate();
-                        const monthIndex = monthlyTotals.findIndex(month => isSameMonth(new Date(month.date), transactionDate));
-                        if (monthIndex !== -1) {
-                            if (t.zakatType === 'maal') {
-                                monthlyTotals[monthIndex]['Zakat Maal'] += t.amount;
-                            } else if (t.zakatType === 'fitrah') {
-                                monthlyTotals[monthIndex]['Zakat Fitrah'] += t.amount;
+                        
+                        // Client-side date filtering
+                        if (transactionDate >= sixMonthsAgo) {
+                           // Find which month this transaction belongs to
+                            const monthIndex = monthlyTotals.findIndex(month => 
+                                isWithinInterval(transactionDate, {
+                                    start: month.dateObj,
+                                    end: new Date(month.dateObj.getFullYear(), month.dateObj.getMonth() + 1, 0)
+                                })
+                            );
+
+                            if (monthIndex !== -1) {
+                                if (t.zakatType === 'maal') {
+                                    monthlyTotals[monthIndex]['Zakat Maal'] += t.amount;
+                                } else if (t.zakatType === 'fitrah') {
+                                    monthlyTotals[monthIndex]['Zakat Fitrah'] += t.amount;
+                                }
                             }
                         }
                     }
                 });
                 
-                setChartData(monthlyTotals);
+                setChartData(monthlyTotals.map(({date, "Zakat Maal": zm, "Zakat Fitrah": zf}) => ({date, "Zakat Maal": zm, "Zakat Fitrah": zf})));
             } catch (error) {
                 console.error("Failed to fetch chart data:", error);
             } finally {
