@@ -52,12 +52,10 @@ export default function MustahikPage() {
   const { toast } = useToast();
   const firestore = useFirestore();
 
-  const { control, register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<Mustahik>({
+  const { control, register, handleSubmit, reset, formState: { errors } } = useForm<Mustahik>({
     resolver: zodResolver(MustahikSchema),
     defaultValues: { name: '', address: '' },
   });
-
-  const address = watch('address');
 
   const mustahikQuery = useMemoFirebase(
     () => firestore ? query(collection(firestore, 'mustahiks'), orderBy('name')) : null,
@@ -103,34 +101,6 @@ export default function MustahikPage() {
       toast({ variant: 'destructive', title: 'Gagal Menyimpan', description: e.message });
     } finally {
       setIsSaving(false);
-    }
-  };
-  
-  const handleTrackLocation = () => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const { latitude, longitude } = position.coords;
-          try {
-            const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`);
-            const data = await response.json();
-            if (data && data.display_name) {
-              setValue('address', data.display_name, { shouldValidate: true });
-              toast({ title: 'Lokasi Ditemukan', description: 'Alamat berhasil diambil dari lokasi Anda.' });
-            } else {
-              throw new Error('Alamat tidak ditemukan.');
-            }
-          } catch (error) {
-            setValue('address', `Lat: ${latitude}, Lon: ${longitude}`);
-            toast({ variant: 'destructive', title: 'Gagal Mendapatkan Alamat', description: 'Koordinat disimpan.' });
-          }
-        },
-        () => {
-          toast({ variant: 'destructive', title: 'Gagal Mengakses Lokasi', description: 'Pastikan izin lokasi telah diberikan.' });
-        }
-      );
-    } else {
-      toast({ variant: 'destructive', title: 'Geolocation Tidak Didukung', description: 'Browser Anda tidak mendukung fitur ini.' });
     }
   };
   
@@ -269,11 +239,7 @@ export default function MustahikPage() {
               <div className="space-y-1">
                 <Label htmlFor="address">Alamat</Label>
                  <div className="flex items-center gap-2">
-                  <Input id="address" {...register('address')} value={address} />
-                  <Button type="button" variant="outline" size="icon" onClick={handleTrackLocation}>
-                    <MapPin className="h-4 w-4" />
-                    <span className="sr-only">Lacak Lokasi</span>
-                  </Button>
+                  <Input id="address" {...register('address')} />
                 </div>
               </div>
             </div>

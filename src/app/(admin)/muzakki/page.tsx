@@ -1,13 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { PlusCircle, MoreHorizontal, Pencil, Trash2, MapPin } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -46,7 +46,7 @@ export default function MuzakkiPage() {
   const { toast } = useToast();
   const firestore = useFirestore();
 
-  const { control, register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<Muzakki>({
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<Muzakki>({
     resolver: zodResolver(MuzakkiSchema),
     defaultValues: {
       name: '',
@@ -54,8 +54,6 @@ export default function MuzakkiPage() {
       phone: '',
     },
   });
-  
-  const address = watch('address');
 
   const muzakkiQuery = useMemoFirebase(
     () => firestore ? query(collection(firestore, 'muzakkis'), orderBy('name')) : null,
@@ -110,53 +108,6 @@ export default function MuzakkiPage() {
       toast({ variant: 'destructive', title: 'Gagal Menyimpan', description: e.message });
     } finally {
       setIsSaving(false);
-    }
-  };
-  
-  const handleTrackLocation = () => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const { latitude, longitude } = position.coords;
-          try {
-            const response = await fetch(
-              `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
-            );
-            const data = await response.json();
-            if (data && data.display_name) {
-              setValue('address', data.display_name, { shouldValidate: true });
-              toast({
-                title: 'Lokasi Ditemukan',
-                description: 'Alamat berhasil diambil dari lokasi Anda.',
-              });
-            } else {
-              throw new Error('Alamat tidak ditemukan.');
-            }
-          } catch (error) {
-            console.error('Error reverse geocoding:', error);
-            setValue('address', `Lat: ${latitude}, Lon: ${longitude}`);
-            toast({
-              variant: 'destructive',
-              title: 'Gagal Mendapatkan Alamat',
-              description: 'Tidak dapat mengubah koordinat menjadi alamat. Koordinat disimpan.',
-            });
-          }
-        },
-        (error) => {
-          console.error('Error getting location:', error);
-          toast({
-            variant: 'destructive',
-            title: 'Gagal Mengakses Lokasi',
-            description: 'Pastikan Anda telah memberikan izin akses lokasi.',
-          });
-        }
-      );
-    } else {
-      toast({
-        variant: 'destructive',
-        title: 'Geolocation Tidak Didukung',
-        description: 'Browser Anda tidak mendukung fitur pelacakan lokasi.',
-      });
     }
   };
 
@@ -273,11 +224,7 @@ export default function MuzakkiPage() {
             <div className="space-y-1">
               <Label htmlFor="address">Alamat</Label>
               <div className="col-span-3 flex items-center gap-2">
-                <Input id="address" {...register('address')} value={address ?? ''} />
-                <Button type="button" variant="outline" size="icon" onClick={handleTrackLocation}>
-                  <MapPin className="h-4 w-4" />
-                  <span className="sr-only">Lacak Lokasi</span>
-                </Button>
+                <Input id="address" {...register('address')} />
               </div>
             </div>
             <div className="space-y-1">
