@@ -9,22 +9,10 @@ export default function PublicLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { user, isUserLoading } = useUser();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!isUserLoading) {
-      if (user) {
-        router.replace('/dashboard');
-      } else {
-        router.replace('/login');
-      }
-    }
-  }, [user, isUserLoading, router]);
 
   return (
-      <div className="flex h-screen w-full items-center justify-center">
-          <p>Loading...</p>
+      <div className="bg-background text-foreground">
+        {children}
       </div>
   );
 }
