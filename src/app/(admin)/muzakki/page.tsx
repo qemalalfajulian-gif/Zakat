@@ -1,6 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -12,7 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  DialogClose,
 } from '@/components/ui/dialog';
 import {
   DropdownMenu,
@@ -23,31 +25,92 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { muzakki as staticMuzakki } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy, doc, setDoc, addDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
-export type Muzakki = {
-  id: string;
-  name: string;
-  address?: string;
-  phone?: string;
-};
+const MuzakkiSchema = z.object({
+  id: z.string().optional(),
+  name: z.string().min(1, { message: 'Nama harus diisi' }),
+  address: z.string().optional(),
+  phone: z.string().optional(),
+});
+
+export type Muzakki = z.infer<typeof MuzakkiSchema>;
 
 export default function MuzakkiPage() {
   const [open, setOpen] = useState(false);
   const [editingMuzakki, setEditingMuzakki] = useState<Muzakki | null>(null);
-  const [muzakkiData, setMuzakkiData] = useState<Muzakki[]>(staticMuzakki);
-  const [address, setAddress] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
+  const firestore = useFirestore();
+
+  const { control, register, handleSubmit, reset, setValue, watch } = useForm<Muzakki>({
+    resolver: zodResolver(MuzakkiSchema),
+    defaultValues: {
+      name: '',
+      address: '',
+      phone: '',
+    },
+  });
+  
+  const address = watch('address');
+
+  const muzakkiQuery = useMemoFirebase(
+    () => firestore ? query(collection(firestore, 'muzakkis'), orderBy('name')) : null,
+    [firestore]
+  );
+  const { data: muzakkiData, isLoading, error } = useCollection<Muzakki>(muzakkiQuery);
 
   const handleDialogOpen = (muzakki: Muzakki | null) => {
     setEditingMuzakki(muzakki);
-    setAddress(muzakki?.address || '');
+    if (muzakki) {
+      reset(muzakki);
+    } else {
+      reset({ name: '', address: '', phone: '' });
+    }
     setOpen(true);
   };
 
-  const handleDelete = (id: string) => {
-    setMuzakkiData(muzakkiData.filter(m => m.id !== id));
+  const handleDelete = async (id: string) => {
+    if (!firestore || !id) return;
+    try {
+      await deleteDoc(doc(firestore, 'muzakkis', id));
+      toast({
+        title: 'Muzakki Dihapus',
+        description: 'Data muzakki telah berhasil dihapus.',
+      });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Gagal Menghapus',
+        description: 'Terjadi kesalahan saat menghapus data.',
+      });
+    }
+  };
+
+  const onSubmit = async (data: Muzakki) => {
+    if (!firestore) return;
+    setIsSaving(true);
+    try {
+      if (editingMuzakki?.id) {
+        // Update
+        const docRef = doc(firestore, 'muzakkis', editingMuzakki.id);
+        await setDoc(docRef, data, { merge: true });
+        toast({ title: 'Berhasil', description: 'Data muzakki berhasil diperbarui.' });
+      } else {
+        // Create
+        const muzakkiCollection = collection(firestore, 'muzakkis');
+        await addDoc(muzakkiCollection, { ...data, createdAt: serverTimestamp() });
+        toast({ title: 'Berhasil', description: 'Muzakki baru berhasil ditambahkan.' });
+      }
+      setOpen(false);
+    } catch (e: any) {
+      toast({ variant: 'destructive', title: 'Gagal Menyimpan', description: e.message });
+    } finally {
+      setIsSaving(false);
+    }
   };
   
   const handleTrackLocation = () => {
@@ -56,13 +119,12 @@ export default function MuzakkiPage() {
         async (position) => {
           const { latitude, longitude } = position.coords;
           try {
-            // Using a free, no-key reverse geocoding service (Nominatim)
             const response = await fetch(
               `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
             );
             const data = await response.json();
             if (data && data.display_name) {
-              setAddress(data.display_name);
+              setValue('address', data.display_name, { shouldValidate: true });
               toast({
                 title: 'Lokasi Ditemukan',
                 description: 'Alamat berhasil diambil dari lokasi Anda.',
@@ -72,7 +134,7 @@ export default function MuzakkiPage() {
             }
           } catch (error) {
             console.error('Error reverse geocoding:', error);
-            setAddress(`Lat: ${latitude}, Lon: ${longitude}`);
+            setValue('address', `Lat: ${latitude}, Lon: ${longitude}`);
             toast({
               variant: 'destructive',
               title: 'Gagal Mendapatkan Alamat',
@@ -98,6 +160,17 @@ export default function MuzakkiPage() {
     }
   };
 
+  const renderSkeleton = () => (
+    Array.from({ length: 5 }).map((_, i) => (
+      <TableRow key={i}>
+        <TableCell><Skeleton className="h-5 w-32" /></TableCell>
+        <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-48" /></TableCell>
+        <TableCell className="hidden sm:table-cell"><Skeleton className="h-5 w-24" /></TableCell>
+        <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
+      </TableRow>
+    ))
+  );
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Card>
@@ -122,7 +195,9 @@ export default function MuzakkiPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {muzakkiData && muzakkiData.length > 0 ? (
+              {isLoading ? renderSkeleton() : error ? (
+                <TableRow><TableCell colSpan={4} className="text-center text-destructive">Gagal memuat data: {error.message}</TableCell></TableRow>
+              ) : muzakkiData && muzakkiData.length > 0 ? (
                 muzakkiData.map((m) => (
                   <TableRow key={m.id}>
                     <TableCell className="font-medium">{m.name}</TableCell>
@@ -173,7 +248,7 @@ export default function MuzakkiPage() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center">Belum ada data muzakki.</TableCell>
+                  <TableCell colSpan={4} className="text-center h-24">Belum ada data muzakki.</TableCell>
                 </TableRow>
               )}
             </TableBody>
@@ -182,6 +257,7 @@ export default function MuzakkiPage() {
       </Card>
 
       <DialogContent className="sm:max-w-[425px]">
+        <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
             <DialogTitle>{editingMuzakki ? 'Edit Muzakki' : 'Tambah Muzakki Baru'}</DialogTitle>
             <DialogDescription>
@@ -189,31 +265,30 @@ export default function MuzakkiPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="name" className="text-right">Nama</Label>
-              <Input id="name" defaultValue={editingMuzakki?.name} className="col-span-3" />
+            <div className="space-y-1">
+              <Label htmlFor="name">Nama</Label>
+              <Input id="name" {...register('name')} />
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="address" className="text-right">Alamat</Label>
+            <div className="space-y-1">
+              <Label htmlFor="address">Alamat</Label>
               <div className="col-span-3 flex items-center gap-2">
-                <Input id="address" value={address} onChange={(e) => setAddress(e.target.value)} className="w-full" />
+                <Input id="address" {...register('address')} value={address} />
                 <Button type="button" variant="outline" size="icon" onClick={handleTrackLocation}>
                   <MapPin className="h-4 w-4" />
                   <span className="sr-only">Lacak Lokasi</span>
                 </Button>
               </div>
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="phone" className="text-right">No. Telepon</Label>
-              <Input id="phone" defaultValue={editingMuzakki?.phone} className="col-span-3" />
+            <div className="space-y-1">
+              <Label htmlFor="phone">No. Telepon</Label>
+              <Input id="phone" {...register('phone')} />
             </div>
           </div>
           <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="secondary">Batal</Button>
-            </DialogClose>
-            <Button type="submit">Simpan</Button>
+            <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Batal</Button>
+            <Button type="submit" disabled={isSaving}>{isSaving ? 'Menyimpan...' : 'Simpan'}</Button>
           </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

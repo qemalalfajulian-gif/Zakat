@@ -6,9 +6,36 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { transactions } from '@/lib/data';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
+
+export type Transaction = {
+  id: string;
+  name: string;
+  type: 'Penerimaan' | 'Penyaluran';
+  amount: number;
+  transactionDate: {
+    toDate: () => Date;
+  };
+};
 
 export function RecentTransactions() {
+  const firestore = useFirestore();
+  const transactionsQuery = useMemoFirebase(
+    () => {
+      if (!firestore) return null;
+      return query(
+        collection(firestore, 'zakat_transactions'),
+        orderBy('transactionDate', 'desc'),
+        limit(5)
+      );
+    },
+    [firestore]
+  );
+  
+  const { data: transactions, isLoading } = useCollection<Transaction>(transactionsQuery);
+
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
@@ -20,6 +47,16 @@ export function RecentTransactions() {
   const getTypeLabel = (type: 'Penerimaan' | 'Penyaluran') => {
     return type === 'Penerimaan' ? 'Penerimaan' : 'Penyaluran';
   };
+
+  const renderSkeleton = () => (
+    Array.from({ length: 5 }).map((_, i) => (
+      <TableRow key={i}>
+        <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+        <TableCell className="hidden sm:table-cell"><Skeleton className="h-6 w-28" /></TableCell>
+        <TableCell className="text-right"><Skeleton className="h-5 w-20 ml-auto" /></TableCell>
+      </TableRow>
+    ))
+  );
 
   return (
     <Card>
@@ -44,7 +81,8 @@ export function RecentTransactions() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {transactions?.slice(0, 5).map((transaction) => (
+            {isLoading ? renderSkeleton() : transactions && transactions.length > 0 ? (
+              transactions.map((transaction) => (
               <TableRow key={transaction.id}>
                 <TableCell>
                   <div className="font-medium">{transaction.name || 'Tanpa Keterangan'}</div>
@@ -60,10 +98,10 @@ export function RecentTransactions() {
                 </TableCell>
                 <TableCell className="text-right">{formatCurrency(transaction.amount)}</TableCell>
               </TableRow>
-            ))}
-             {(!transactions || transactions.length === 0) && (
+            ))
+            ) : (
               <TableRow>
-                <TableCell colSpan={3} className="text-center">Belum ada transaksi.</TableCell>
+                <TableCell colSpan={3} className="text-center h-24">Belum ada transaksi.</TableCell>
               </TableRow>
             )}
           </TableBody>

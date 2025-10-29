@@ -1,6 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -12,7 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  DialogClose,
 } from '@/components/ui/dialog';
 import {
   DropdownMenu,
@@ -25,32 +27,83 @@ import { Label } from '@/components/ui/label';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { mustahikCategories, mustahik as staticMustahik } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy, doc, setDoc, addDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
+const mustahikCategories = [
+    'Fakir', 'Miskin', 'Amil', 'Mualaf', 'Riqab', 'Gharimin', 'Fisabilillah', 'Ibnu Sabil'
+] as const;
 
-export type Mustahik = {
-  id: string;
-  name: string;
-  category: 'Fakir' | 'Miskin' | 'Amil' | 'Mualaf' | 'Riqab' | 'Gharimin' | 'Fisabilillah' | 'Ibnu Sabil';
-  address?: string;
-};
+const MustahikSchema = z.object({
+  id: z.string().optional(),
+  name: z.string().min(1, { message: 'Nama harus diisi' }),
+  category: z.enum(mustahikCategories, { required_error: 'Kategori harus dipilih' }),
+  address: z.string().optional(),
+});
+
+export type Mustahik = z.infer<typeof MustahikSchema>;
 
 export default function MustahikPage() {
   const [open, setOpen] = useState(false);
   const [editingMustahik, setEditingMustahik] = useState<Mustahik | null>(null);
-  const [mustahikData, setMustahikData] = useState<Mustahik[]>(staticMustahik);
-  const [address, setAddress] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
+  const firestore = useFirestore();
+
+  const { control, register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<Mustahik>({
+    resolver: zodResolver(MustahikSchema),
+    defaultValues: { name: '', address: '' },
+  });
+
+  const address = watch('address');
+
+  const mustahikQuery = useMemoFirebase(
+    () => firestore ? query(collection(firestore, 'mustahiks'), orderBy('name')) : null,
+    [firestore]
+  );
+  const { data: mustahikData, isLoading, error } = useCollection<Mustahik>(mustahikQuery);
 
   const handleDialogOpen = (mustahik: Mustahik | null) => {
     setEditingMustahik(mustahik);
-    setAddress(mustahik?.address || '');
+    if (mustahik) {
+      reset(mustahik);
+    } else {
+      reset({ name: '', address: '', category: undefined });
+    }
     setOpen(true);
   };
 
-  const handleDelete = (id: string) => {
-    setMustahikData(mustahikData.filter(m => m.id !== id));
+  const handleDelete = async (id: string) => {
+    if (!firestore || !id) return;
+    try {
+      await deleteDoc(doc(firestore, 'mustahiks', id));
+      toast({ title: 'Mustahik Dihapus', description: 'Data mustahik telah berhasil dihapus.' });
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Gagal Menghapus', description: 'Terjadi kesalahan saat menghapus data.' });
+    }
+  };
+
+  const onSubmit = async (data: Mustahik) => {
+    if (!firestore) return;
+    setIsSaving(true);
+    try {
+      if (editingMustahik?.id) {
+        const docRef = doc(firestore, 'mustahiks', editingMustahik.id);
+        await setDoc(docRef, data, { merge: true });
+        toast({ title: 'Berhasil', description: 'Data mustahik berhasil diperbarui.' });
+      } else {
+        const mustahikCollection = collection(firestore, 'mustahiks');
+        await addDoc(mustahikCollection, { ...data, createdAt: serverTimestamp() });
+        toast({ title: 'Berhasil', description: 'Mustahik baru berhasil ditambahkan.' });
+      }
+      setOpen(false);
+    } catch (e: any) {
+      toast({ variant: 'destructive', title: 'Gagal Menyimpan', description: e.message });
+    } finally {
+      setIsSaving(false);
+    }
   };
   
   const handleTrackLocation = () => {
@@ -59,47 +112,38 @@ export default function MustahikPage() {
         async (position) => {
           const { latitude, longitude } = position.coords;
           try {
-            // Using a free, no-key reverse geocoding service (Nominatim)
-            const response = await fetch(
-              `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
-            );
+            const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`);
             const data = await response.json();
             if (data && data.display_name) {
-              setAddress(data.display_name);
-              toast({
-                title: 'Lokasi Ditemukan',
-                description: 'Alamat berhasil diambil dari lokasi Anda.',
-              });
+              setValue('address', data.display_name, { shouldValidate: true });
+              toast({ title: 'Lokasi Ditemukan', description: 'Alamat berhasil diambil dari lokasi Anda.' });
             } else {
               throw new Error('Alamat tidak ditemukan.');
             }
           } catch (error) {
-            console.error('Error reverse geocoding:', error);
-            setAddress(`Lat: ${latitude}, Lon: ${longitude}`);
-            toast({
-              variant: 'destructive',
-              title: 'Gagal Mendapatkan Alamat',
-              description: 'Tidak dapat mengubah koordinat menjadi alamat. Koordinat disimpan.',
-            });
+            setValue('address', `Lat: ${latitude}, Lon: ${longitude}`);
+            toast({ variant: 'destructive', title: 'Gagal Mendapatkan Alamat', description: 'Koordinat disimpan.' });
           }
         },
-        (error) => {
-          console.error('Error getting location:', error);
-          toast({
-            variant: 'destructive',
-            title: 'Gagal Mengakses Lokasi',
-            description: 'Pastikan Anda telah memberikan izin akses lokasi.',
-          });
+        () => {
+          toast({ variant: 'destructive', title: 'Gagal Mengakses Lokasi', description: 'Pastikan izin lokasi telah diberikan.' });
         }
       );
     } else {
-      toast({
-        variant: 'destructive',
-        title: 'Geolocation Tidak Didukung',
-        description: 'Browser Anda tidak mendukung fitur pelacakan lokasi.',
-      });
+      toast({ variant: 'destructive', title: 'Geolocation Tidak Didukung', description: 'Browser Anda tidak mendukung fitur ini.' });
     }
   };
+  
+  const renderSkeleton = () => (
+    Array.from({ length: 5 }).map((_, i) => (
+      <TableRow key={i}>
+        <TableCell><Skeleton className="h-5 w-32" /></TableCell>
+        <TableCell><Skeleton className="h-6 w-24" /></TableCell>
+        <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-48" /></TableCell>
+        <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
+      </TableRow>
+    ))
+  );
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -125,7 +169,9 @@ export default function MustahikPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mustahikData && mustahikData.length > 0 ? (
+              {isLoading ? renderSkeleton() : error ? (
+                <TableRow><TableCell colSpan={4} className="text-center text-destructive">Gagal memuat data: {error.message}</TableCell></TableRow>
+              ) : mustahikData && mustahikData.length > 0 ? (
                 mustahikData.map((m) => (
                   <TableRow key={m.id}>
                     <TableCell className="font-medium">{m.name}</TableCell>
@@ -159,13 +205,13 @@ export default function MustahikPage() {
                             <AlertDialogHeader>
                               <AlertDialogTitle>Anda yakin?</AlertDialogTitle>
                               <AlertDialogDescription>
-                                Tindakan ini tidak dapat dibatalkan. Ini akan menghapus data mustahik secara permanen.
+                                Tindakan ini akan menghapus data mustahik secara permanen.
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                               <AlertDialogCancel>Batal</AlertDialogCancel>
                                <AlertDialogAction
-                                onClick={() => handleDelete(m.id)}
+                                onClick={() => handleDelete(m.id!)}
                                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                               >
                                 Hapus
@@ -178,7 +224,7 @@ export default function MustahikPage() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center">Belum ada data mustahik.</TableCell>
+                  <TableCell colSpan={4} className="text-center h-24">Belum ada data mustahik.</TableCell>
                 </TableRow>
               )}
             </TableBody>
@@ -187,51 +233,55 @@ export default function MustahikPage() {
       </Card>
 
       <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>{editingMustahik ? 'Edit Mustahik' : 'Tambah Mustahik Baru'}</DialogTitle>
-            <DialogDescription>
-              {editingMustahik ? 'Ubah informasi mustahik di bawah ini.' : 'Isi detail untuk mustahik baru.'}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="name" className="text-right">Nama</Label>
-              <div className="col-span-3">
-                <Input id="name" defaultValue={editingMustahik?.name} className="w-full" />
+          <form onSubmit={handleSubmit(onSubmit)}>
+            <DialogHeader>
+              <DialogTitle>{editingMustahik ? 'Edit Mustahik' : 'Tambah Mustahik Baru'}</DialogTitle>
+              <DialogDescription>
+                {editingMustahik ? 'Ubah informasi mustahik di bawah ini.' : 'Isi detail untuk mustahik baru.'}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="space-y-1">
+                <Label htmlFor="name">Nama</Label>
+                <Input id="name" {...register('name')} />
+                {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="category">Kategori</Label>
+                 <Controller
+                    control={control}
+                    name="category"
+                    render={({ field }) => (
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Pilih kategori" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {mustahikCategories.map(cat => (
+                             <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                {errors.category && <p className="text-xs text-destructive">{errors.category.message}</p>}
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="address">Alamat</Label>
+                 <div className="flex items-center gap-2">
+                  <Input id="address" {...register('address')} value={address} />
+                  <Button type="button" variant="outline" size="icon" onClick={handleTrackLocation}>
+                    <MapPin className="h-4 w-4" />
+                    <span className="sr-only">Lacak Lokasi</span>
+                  </Button>
+                </div>
               </div>
             </div>
-             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="category" className="text-right">Kategori</Label>
-              <div className="col-span-3">
-                  <Select defaultValue={editingMustahik?.category}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Pilih kategori" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {mustahikCategories.map(cat => (
-                         <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="address" className="text-right">Alamat</Label>
-               <div className="col-span-3 flex items-center gap-2">
-                <Input id="address" value={address} onChange={(e) => setAddress(e.target.value)} className="w-full" />
-                <Button type="button" variant="outline" size="icon" onClick={handleTrackLocation}>
-                  <MapPin className="h-4 w-4" />
-                  <span className="sr-only">Lacak Lokasi</span>
-                </Button>
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="secondary">Batal</Button>
-            </DialogClose>
-            <Button type="submit">Simpan</Button>
-          </DialogFooter>
+            <DialogFooter>
+              <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Batal</Button>
+              <Button type="submit" disabled={isSaving}>{isSaving ? 'Menyimpan...' : 'Simpan'}</Button>
+            </DialogFooter>
+          </form>
       </DialogContent>
     </Dialog>
   );
