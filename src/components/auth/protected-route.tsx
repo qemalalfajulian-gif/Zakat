@@ -6,12 +6,12 @@ import { useEffect } from 'react';
 
 const protectedRoutes = [
     '/dashboard',
-    '/dashboard/mustahik',
-    '/dashboard/muzakki',
-    '/dashboard/reports',
-    '/dashboard/settings',
-    '/dashboard/transactions',
-    '/dashboard/users',
+    '/mustahik',
+    '/muzakki',
+    '/reports',
+    '/settings',
+    '/transactions',
+    '/users',
 ]
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -21,7 +21,7 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isUserLoading && !user && protectedRoutes.some(p => pathname.startsWith(p))) {
-      router.push('/login');
+      router.push('/admin-login');
     }
   }, [user, isUserLoading, router, pathname]);
 

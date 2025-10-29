@@ -14,24 +14,13 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Building2, HandHeart, ShieldCheck, Target, MapPin, BookOpen, Stethoscope, Briefcase } from 'lucide-react';
 import Link from 'next/link';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogClose,
-} from '@/components/ui/dialog';
-import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 export default function PublicHomePage() {
   const [maalAmount, setMaalAmount] = useState('2500000');
   const [fitrahAmount, setFitrahAmount] = useState('45000');
-  const [openDialog, setOpenDialog] = useState(false);
-  const [zakatType, setZakatType] = useState<'maal' | 'fitrah'>('maal');
-  const [address, setAddress] = useState('');
-  const { toast } = useToast();
+  const router = useRouter();
+
 
   const formatCurrency = (value: string | number) => {
     const num = Number(String(value).replace(/[^0-9]/g, ''));
@@ -51,65 +40,9 @@ export default function PublicHomePage() {
   };
   
   const handleTunaikanClick = (type: 'maal' | 'fitrah') => {
-    setZakatType(type);
-    setOpenDialog(true);
+    const amount = type === 'maal' ? maalAmount : fitrahAmount;
+    router.push(`/login?amount=${amount}&type=${type}`);
   }
-  
-  const handleTransactionSubmit = () => {
-     // TODO: Implement actual transaction logic
-    toast({
-      title: "Terima Kasih!",
-      description: "Data Anda telah diterima. Silakan lanjutkan pembayaran.",
-    });
-    setOpenDialog(false);
-  }
-
-  const handleTrackLocation = () => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const { latitude, longitude } = position.coords;
-          try {
-            const response = await fetch(
-              `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
-            );
-            const data = await response.json();
-            if (data && data.display_name) {
-              setAddress(data.display_name);
-              toast({
-                title: 'Lokasi Ditemukan',
-                description: 'Alamat berhasil diambil dari lokasi Anda.',
-              });
-            } else {
-              throw new Error('Alamat tidak ditemukan.');
-            }
-          } catch (error) {
-            console.error('Error reverse geocoding:', error);
-            setAddress(`Lat: ${latitude}, Lon: ${longitude}`);
-            toast({
-              variant: 'destructive',
-              title: 'Gagal Mendapatkan Alamat',
-              description: 'Tidak dapat mengubah koordinat menjadi alamat. Koordinat disimpan.',
-            });
-          }
-        },
-        (error) => {
-          console.error('Error getting location:', error);
-          toast({
-            variant: 'destructive',
-            title: 'Gagal Mengakses Lokasi',
-            description: 'Pastikan Anda telah memberikan izin akses lokasi.',
-          });
-        }
-      );
-    } else {
-      toast({
-        variant: 'destructive',
-        title: 'Geolocation Tidak Didukung',
-        description: 'Browser Anda tidak mendukung fitur pelacakan lokasi.',
-      });
-    }
-  };
 
 
   const QuickPickTab = ({
@@ -160,7 +93,6 @@ export default function PublicHomePage() {
   };
 
   return (
-    <Dialog open={openDialog} onOpenChange={setOpenDialog}>
       <div className="flex flex-col min-h-screen">
           <section className="w-full py-12 md:py-24 lg:py-32">
             <div className="container px-4 md:px-6">
@@ -359,65 +291,5 @@ export default function PublicHomePage() {
           </nav>
         </footer>
       </div>
-
-       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Lengkapi Data Diri Anda</DialogTitle>
-          <DialogDescription>
-            Silakan isi detail di bawah ini untuk melanjutkan pembayaran zakat Anda.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="name" className="text-right">
-              Nama
-            </Label>
-            <Input id="name" placeholder="Nama Lengkap Anda" className="col-span-3" />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="email" className="text-right">
-              Email
-            </Label>
-            <Input id="email" type="email" placeholder="email@contoh.com" className="col-span-3" />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="phone" className="text-right">
-              No. Telepon
-            </Label>
-            <Input id="phone" type="tel" placeholder="08123456789" className="col-span-3" />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="address" className="text-right">
-              Alamat
-            </Label>
-            <div className="col-span-3 flex items-center gap-2">
-              <Input id="address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Alamat Anda" />
-               <Button type="button" variant="outline" size="icon" onClick={handleTrackLocation}>
-                  <MapPin className="h-4 w-4" />
-                  <span className="sr-only">Lacak Lokasi</span>
-                </Button>
-            </div>
-          </div>
-           <div className="grid grid-cols-4 items-center gap-4 border-t pt-4 mt-2">
-            <Label className="text-right font-semibold">
-              Total
-            </Label>
-            <div className="col-span-3 text-right text-lg font-bold text-primary">
-              {formatCurrency(zakatType === 'maal' ? maalAmount : fitrahAmount)}
-            </div>
-          </div>
-        </div>
-        <DialogFooter className="sm:justify-end">
-           <DialogClose asChild>
-            <Button type="button" variant="secondary">
-              Batal
-            </Button>
-          </DialogClose>
-          <Button type="button" onClick={handleTransactionSubmit}>
-            Lanjutkan Pembayaran
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

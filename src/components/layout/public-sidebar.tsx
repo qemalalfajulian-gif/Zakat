@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Home, Info, Building2, LogIn } from 'lucide-react';
 import {
   Sidebar,
@@ -23,10 +23,19 @@ const menuItems = [
 export function PublicSidebar() {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
+  const router = useRouter();
+
 
   const isActive = (href: string) => {
+    // Special check for /login paths
+    if (href.startsWith('/login') && pathname.startsWith('/login')) return true;
     return pathname === href;
   };
+
+  const handleMenuClick = (href: string) => {
+    router.push(href);
+    setOpenMobile(false);
+  }
 
   return (
     <Sidebar>
@@ -44,7 +53,7 @@ export function PublicSidebar() {
                 asChild 
                 isActive={isActive(item.href)} 
                 tooltip={item.label}
-                onClick={() => setOpenMobile(false)}
+                onClick={() => handleMenuClick(item.href)}
               >
                 <Link href={item.href}>
                   <item.icon />
@@ -56,13 +65,13 @@ export function PublicSidebar() {
             <SidebarMenuItem>
                 <SidebarMenuButton
                     asChild
-                    isActive={pathname === '/login'}
-                    tooltip="Login"
-                    onClick={() => setOpenMobile(false)}
+                    isActive={isActive('/admin-login')}
+                    tooltip="Admin Login"
+                    onClick={() => handleMenuClick('/admin-login')}
                 >
-                    <Link href="/login">
+                    <Link href="/admin-login">
                         <LogIn />
-                        <span>Login</span>
+                        <span>Admin Login</span>
                     </Link>
                 </SidebarMenuButton>
             </SidebarMenuItem>

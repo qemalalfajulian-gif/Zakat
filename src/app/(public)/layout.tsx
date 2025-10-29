@@ -10,6 +10,13 @@ export default function PublicLayout({
   children: React.ReactNode;
 }>) {
 
+  // As there is now a dedicated /admin-login page, we dont render public layout for it
+  const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+  if(pathname === '/admin-login') {
+    return <>{children}</>;
+  }
+
+
   return (
     <div className="bg-background text-foreground">
       <SidebarProvider>

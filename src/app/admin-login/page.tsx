@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Building2 } from 'lucide-react';
 import { useAuth, useUser, initiateEmailSignIn } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
+import Link from 'next/link';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -39,7 +40,7 @@ export default function LoginPage() {
     // A simple timeout can prevent the button from being permanently disabled on error.
     setTimeout(() => {
       // Check if still on login page after a delay, maybe show error.
-      if (window.location.pathname === '/login') {
+      if (window.location.pathname.startsWith('/admin-login')) { 
          setIsLoading(false);
          // The global auth listener will still handle success,
          // but if it fails, the user is still on the login page.
@@ -69,11 +70,12 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
-          <div className="mb-4 flex justify-center">
-            <Building2 className="h-12 w-12 text-primary" />
-          </div>
-          <CardTitle className="font-headline text-2xl">SIMZAKAT Digital</CardTitle>
-          <CardDescription>Silakan login untuk melanjutkan</CardDescription>
+         <Link href="/" className="mb-4 flex justify-center items-center gap-2 text-primary">
+            <Building2 className="h-8 w-8" />
+            <span className="font-headline text-2xl font-semibold">SIMZAKAT</span>
+          </Link>
+          <CardTitle className="font-headline text-2xl">Admin Login</CardTitle>
+          <CardDescription>Silakan login untuk masuk ke dasbor.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
