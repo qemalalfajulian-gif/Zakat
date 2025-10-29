@@ -11,14 +11,12 @@ export default function PublicLayout({
 }>) {
   return (
     <SidebarProvider>
-      <div className="bg-background text-foreground">
         <PublicSidebar collapsible="icon" />
         <SidebarRail />
         <SidebarInset>
           <PublicHeader />
           <main className="flex-1">{children}</main>
         </SidebarInset>
-      </div>
     </SidebarProvider>
   );
 }

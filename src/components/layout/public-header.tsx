@@ -14,7 +14,7 @@ const breadcrumbMap: { [key: string]: string } = {
 export function PublicHeader() {
   const pathname = usePathname();
   const pageTitle = breadcrumbMap[pathname] || 'SIMZAKAT';
-  const { isMobile, open, openMobile } = useSidebar();
+  const { isMobile, open } = useSidebar();
   const showTrigger = isMobile || !open;
 
   return (
@@ -22,7 +22,7 @@ export function PublicHeader() {
       <div className="flex items-center gap-4">
         {showTrigger && <SidebarTrigger className="md:hidden" />}
         <div className="flex items-center gap-2">
-            {!showTrigger && (
+            {!open && (
                  <Link href="/" className="flex items-center gap-2 text-primary md:hidden">
                     <Building2 className="h-6 w-6" />
                  </Link>
