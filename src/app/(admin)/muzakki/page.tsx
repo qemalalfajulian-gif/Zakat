@@ -21,6 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
 import { collection, doc, serverTimestamp } from 'firebase/firestore';
 import { addDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { MuzakkiList } from '@/components/muzakki/muzakki-list';
 
 const MuzakkiSchema = z.object({
   id: z.string().optional(),
@@ -92,11 +93,7 @@ export default function MuzakkiPage() {
           </Button>
         </CardHeader>
         <CardContent>
-            <div className="flex items-center justify-center h-48 border-2 border-dashed rounded-lg">
-                <p className="text-muted-foreground">
-                    Tampilan daftar muzakki dinonaktifkan untuk mencegah error.
-                </p>
-            </div>
+            <MuzakkiList onEdit={handleDialogOpen} />
         </CardContent>
       </Card>
 

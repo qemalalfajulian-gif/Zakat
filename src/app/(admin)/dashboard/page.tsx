@@ -7,6 +7,9 @@ import { useFirestore } from '@/firebase';
 import { seedDatabase } from '@/lib/seed-data';
 import { useToast } from '@/hooks/use-toast';
 import { Database, Sparkles, CheckCircle } from 'lucide-react';
+import { StatsCards } from '@/components/dashboard/stats-cards';
+import { ZakatChart } from '@/components/dashboard/zakat-chart';
+import { RecentTransactions } from '@/components/dashboard/recent-transactions';
 
 export default function DashboardPage() {
   const firestore = useFirestore();
@@ -68,23 +71,11 @@ export default function DashboardPage() {
           </div>
         </CardContent>
       </Card>
-      
-      <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">Dasbor Stabil</CardTitle>
-            <CardDescription>
-              Fitur pembacaan data dinonaktifkan untuk mencegah error. Anda masih dapat menggunakan menu "Akses Cepat" dan menu sidebar untuk menambah data baru.
-            </CardDescription>
-          </CardHeader>
-      </Card>
+
+      <StatsCards />
+      <ZakatChart />
       <QuickActions />
-      {/* 
-        The following components have been removed to prevent "Missing or insufficient permissions" errors
-        as they attempt to read collections from Firestore.
-        - <StatsCards />
-        - <ZakatChart />
-        - <RecentTransactions />
-      */}
+      <RecentTransactions />
     </div>
   );
 }

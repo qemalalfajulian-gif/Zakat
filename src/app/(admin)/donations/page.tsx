@@ -1,6 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { RecentTransactions } from '@/components/dashboard/recent-transactions';
 
 export default function DonationsPage() {
 
@@ -11,11 +12,7 @@ export default function DonationsPage() {
         <CardDescription>Daftar transaksi zakat yang diterima dari pengunjung website publik.</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="flex items-center justify-center h-48 border-2 border-dashed rounded-lg">
-          <p className="text-muted-foreground">
-            Tampilan daftar donasi dinonaktifkan untuk mencegah error.
-          </p>
-        </div>
+        <RecentTransactions publicOnly />
       </CardContent>
     </Card>
   );

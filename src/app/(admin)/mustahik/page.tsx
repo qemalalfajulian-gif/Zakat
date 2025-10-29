@@ -22,6 +22,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
 import { collection, doc, serverTimestamp } from 'firebase/firestore';
 import { addDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { MustahikList } from '@/components/mustahik/mustahik-list';
 
 const mustahikCategories = [
     'Fakir', 'Miskin', 'Amil', 'Mualaf', 'Riqab', 'Gharimin', 'Fisabilillah', 'Ibnu Sabil'
@@ -90,11 +91,7 @@ export default function MustahikPage() {
           </Button>
         </CardHeader>
         <CardContent>
-            <div className="flex items-center justify-center h-48 border-2 border-dashed rounded-lg">
-                <p className="text-muted-foreground">
-                    Tampilan daftar mustahik dinonaktifkan untuk mencegah error.
-                </p>
-            </div>
+            <MustahikList onEdit={handleDialogOpen} />
         </CardContent>
       </Card>
 

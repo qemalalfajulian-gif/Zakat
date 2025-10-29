@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
 import Link from 'next/link';
+import { RecentTransactions } from '@/components/dashboard/recent-transactions';
 
 export default function TransactionsPage() {
   return (
@@ -21,11 +22,7 @@ export default function TransactionsPage() {
         </Button>
       </CardHeader>
       <CardContent>
-        <div className="flex items-center justify-center h-48 border-2 border-dashed rounded-lg">
-          <p className="text-muted-foreground">
-            Tampilan daftar transaksi dinonaktifkan untuk mencegah error.
-          </p>
-        </div>
+        <RecentTransactions />
       </CardContent>
     </Card>
   );
