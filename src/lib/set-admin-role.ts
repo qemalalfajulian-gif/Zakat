@@ -19,7 +19,8 @@ export function setAdminRole() {
   if (!currentUser) {
     const errorMsg = 'Error: No user is currently logged in.';
     console.error(errorMsg);
-    throw new Error(errorMsg);
+    // Return a rejected promise instead of throwing an error directly
+    return Promise.reject(new Error(errorMsg));
   }
 
   const userId = currentUser.uid;
@@ -35,6 +36,6 @@ export function setAdminRole() {
 
   console.log(`Attempting to set admin role for user: ${userEmail} (UID: ${userId})`);
 
-  // This function now returns a promise
+  // This function now returns a promise from setDoc
   return setDoc(adminRoleRef, roleData);
 }

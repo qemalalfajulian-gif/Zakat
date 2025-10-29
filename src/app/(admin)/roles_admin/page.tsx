@@ -87,20 +87,20 @@ export default function RolesAdminPage() {
       </CardHeader>
       <CardContent>
         {error && (
-            <div className="mb-6 rounded-lg border border-yellow-500 bg-yellow-50 p-4">
-                <h3 className="font-bold text-lg flex items-center gap-2"><AlertTriangle className="text-yellow-600"/>Akses Ditolak: Jadikan Diri Anda Admin</h3>
-                <p className="text-sm mt-2">
+            <div className="mb-6 rounded-lg border border-destructive/50 bg-destructive/10 p-4">
+                <h3 className="font-bold text-lg flex items-center gap-2 text-destructive"><AlertTriangle className="text-destructive"/>Akses Ditolak: Jadikan Diri Anda Admin</h3>
+                <p className="text-sm mt-2 text-destructive-foreground">
                     Sistem mendeteksi Anda tidak memiliki izin untuk melihat daftar admin. Ini terjadi karena Aturan Keamanan Firestore memerlukan dokumen di koleksi `roles_admin` untuk memberikan izin akses.
                 </p>
-                <p className="text-sm mt-2">
-                    Klik tombol di bawah ini untuk memberikan peran admin ke akun Anda yang sedang login.
+                <p className="text-sm mt-2 text-destructive-foreground">
+                    Klik tombol di bawah ini untuk memberikan peran admin ke akun Anda yang sedang login. Ini adalah tindakan satu kali yang akan menyelesaikan masalah izin akses di seluruh aplikasi.
                 </p>
-                <Button onClick={handleSetAdmin} className="mt-4">
+                <Button onClick={handleSetAdmin} className="mt-4" variant="destructive">
                     <ShieldCheck className="mr-2 h-4 w-4" />
                     Jadikan Saya Admin Sekarang
                 </Button>
                 <p className="text-xs text-muted-foreground mt-2">
-                    Tindakan ini akan membuat dokumen baru di `roles_admin` dengan UID Anda. <strong>Setelah mengklik, halaman akan di-refresh secara otomatis.</strong>
+                    Tindakan ini akan membuat dokumen baru di `roles_admin` dengan UID Anda. <strong>Setelah mengklik, halaman akan di-refresh secara otomatis dalam beberapa detik.</strong>
                 </p>
             </div>
         )}
@@ -132,7 +132,7 @@ export default function RolesAdminPage() {
             ) : (
               <TableRow>
                 <TableCell colSpan={4} className="text-center h-24">
-                  {error ? 'Akses ditolak. Ikuti langkah di atas untuk memberikan akses admin.' : 'Belum ada admin yang terdaftar. Klik tombol di atas jika Anda adalah admin pertama.'}
+                  {error ? 'Akses ditolak. Ikuti langkah di atas untuk memberikan akses admin.' : 'Belum ada admin yang terdaftar. Jika Anda admin pertama, gunakan tombol di atas.'}
                 </TableCell>
               </TableRow>
             )}
