@@ -12,7 +12,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Building2, HandHeart, ShieldCheck, Target, MapPin } from 'lucide-react';
+import { Building2, HandHeart, ShieldCheck, Target, MapPin, BookOpen, Stethoscope, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 import {
   Dialog,
@@ -287,6 +287,57 @@ export default function PublicHomePage() {
               </div>
             </div>
           </section>
+
+          <section className="w-full py-12 md:py-24 lg:py-32">
+            <div className="container px-4 md:px-6">
+              <div className="flex flex-col items-center justify-center space-y-4 text-center">
+                <div className="space-y-2">
+                  <h2 className="text-3xl font-bold font-headline tracking-tighter sm:text-4xl">
+                    Program Penyaluran Kami
+                  </h2>
+                  <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+                    Dana zakat, infaq, dan sedekah yang Anda titipkan kami salurkan melalui program-program yang berdampak luas.
+                  </p>
+                </div>
+              </div>
+              <div className="mx-auto grid max-w-5xl items-start gap-8 sm:grid-cols-2 md:gap-12 lg:grid-cols-3 lg:max-w-none mt-12">
+                <div className="grid gap-2 p-6 rounded-lg border hover:bg-card hover:shadow-lg transition-all">
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/20">
+                      <BookOpen className="h-6 w-6 text-accent" />
+                    </div>
+                    <h3 className="text-lg font-bold font-headline">Bantuan Pendidikan</h3>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Memberikan beasiswa, bantuan perlengkapan sekolah, dan program bimbingan untuk anak-anak dari keluarga kurang mampu.
+                  </p>
+                </div>
+                <div className="grid gap-2 p-6 rounded-lg border hover:bg-card hover:shadow-lg transition-all">
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/20">
+                      <Stethoscope className="h-6 w-6 text-accent" />
+                    </div>
+                    <h3 className="text-lg font-bold font-headline">Layanan Kesehatan</h3>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Menyediakan akses pengobatan gratis, layanan ambulans, serta program kesehatan preventif bagi dhuafa.
+                  </p>
+                </div>
+                <div className="grid gap-2 p-6 rounded-lg border hover:bg-card hover:shadow-lg transition-all">
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/20">
+                      <Briefcase className="h-6 w-6 text-accent" />
+                    </div>
+                    <h3 className="text-lg font-bold font-headline">Pemberdayaan Ekonomi</h3>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Bantuan modal usaha, pelatihan keterampilan, dan pendampingan untuk menciptakan kemandirian ekonomi bagi mustahik.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
 
         <footer className="flex flex-col gap-2 sm:flex-row py-6 w-full shrink-0 items-center px-4 md:px-6 border-t">
           <p className="text-xs text-muted-foreground">
