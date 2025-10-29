@@ -11,10 +11,10 @@ import { useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { collection, getDocs, Timestamp, query, where, orderBy, limit as firestoreLimit, doc, Query } from 'firebase/firestore';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { deleteDocumentNonBlocking, clearCache } from '@/lib/client-db';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { getCachedData } from '@/lib/client-db';
+import { getCachedData, clearCache } from '@/lib/client-db';
+import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 export type Transaction = {
   id?: string;

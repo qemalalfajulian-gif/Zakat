@@ -9,10 +9,10 @@ import type { Muzakki } from '@/app/(admin)/muzakki/page';
 import { useFirestore } from '@/firebase';
 import { collection, getDocs, doc } from 'firebase/firestore';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { deleteDocumentNonBlocking, clearCache } from '@/lib/client-db';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardDescription, CardTitle } from '../ui/card';
-import { getCachedData } from '@/lib/client-db';
+import { getCachedData, clearCache } from '@/lib/client-db';
+import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 interface MuzakkiListProps {
   onEdit: (muzakki: Muzakki) => void;
