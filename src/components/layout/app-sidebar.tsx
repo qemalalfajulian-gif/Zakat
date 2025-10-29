@@ -32,7 +32,6 @@ const menuItems = [
   { href: '/muzakki', label: 'Muzakki', icon: Users },
   { href: '/mustahik', label: 'Mustahik', icon: HeartHandshake },
   { href: '/reports', label: 'Laporan', icon: FileText },
-  { href: '/users', label: 'Pengguna', icon: UserCog },
   { href: '/settings', label: 'Pengaturan', icon: Settings },
 ];
 

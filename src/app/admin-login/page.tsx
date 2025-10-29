@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Building2 } from 'lucide-react';
 import { useAuth, useUser, signInWithEmailAndPassword, useFirestore } from '@/firebase';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -33,25 +32,12 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth || !firestore) return;
+    if (!auth) return;
     setIsLoading(true);
 
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      const loggedInUser = userCredential.user;
-
-      const userDocRef = doc(firestore, 'users', loggedInUser.uid);
-      const userDoc = await getDoc(userDocRef);
-
-      if (!userDoc.exists()) {
-        await setDoc(userDocRef, {
-          email: loggedInUser.email,
-          displayName: loggedInUser.displayName || loggedInUser.email?.split('@')[0],
-          photoURL: loggedInUser.photoURL || '',
-          role: 'Admin',
-          createdAt: serverTimestamp(),
-        });
-      }
+      await signInWithEmailAndPassword(auth, email, password);
+      // User data sync to Firestore is removed as requested.
     } catch (error: any) {
       handleAuthError(error, 'Login');
     } finally {
@@ -65,21 +51,12 @@ export default function LoginPage() {
       toast({ variant: 'destructive', title: 'Pendaftaran Gagal', description: 'Password dan konfirmasi password tidak cocok.' });
       return;
     }
-    if (!auth || !firestore) return;
+    if (!auth) return;
     setIsLoading(true);
 
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const newUser = userCredential.user;
-
-      await setDoc(doc(firestore, 'users', newUser.uid), {
-        email: newUser.email,
-        displayName: newUser.email?.split('@')[0],
-        photoURL: '',
-        role: 'Admin',
-        createdAt: serverTimestamp(),
-      });
-      
+      await createUserWithEmailAndPassword(auth, email, password);
+      // User data sync to Firestore is removed as requested.
       toast({ title: 'Pendaftaran Berhasil', description: 'Anda akan dialihkan ke dasbor.' });
       // The useEffect will handle the redirect
     } catch (error: any) {
