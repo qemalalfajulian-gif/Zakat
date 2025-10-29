@@ -57,7 +57,7 @@ export default function MustahikPage() {
             <CardTitle className="font-headline">Data Mustahik</CardTitle>
             <CardDescription>Daftar semua mustahik (penerima zakat) yang terdaftar.</CardDescription>
           </div>
-          <Button>
+          <Button onClick={() => handleDialogOpen(null)}>
             <PlusCircle className="mr-2 h-4 w-4" />
             Tambah Mustahik
           </Button>
