@@ -11,16 +11,17 @@ import {
   SidebarMenuButton,
   SidebarContent,
   SidebarFooter,
+  useSidebar,
+  type SidebarProps,
 } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
-import { useSidebar } from '../ui/sidebar';
 
 const menuItems = [
   { href: '/', label: 'Beranda', icon: Home },
   { href: '/about', label: 'Tentang Kami', icon: Info },
 ];
 
-export function PublicSidebar() {
+export function PublicSidebar({collapsible}: {collapsible?: SidebarProps["collapsible"]}) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   const router = useRouter();
@@ -36,27 +37,24 @@ export function PublicSidebar() {
   }
 
   return (
-    <Sidebar>
+    <Sidebar collapsible={collapsible}>
       <SidebarHeader>
-        <div className="flex items-center gap-2 p-2">
-          <Building2 className="h-8 w-8 text-primary" />
-          <h1 className="font-headline text-2xl font-semibold text-primary">SIMZAKAT</h1>
-        </div>
+        <Link href="/" className="flex items-center gap-2 p-2 text-primary">
+          <Building2 className="h-8 w-8" />
+          <h1 className="font-headline text-2xl font-semibold">SIMZAKAT</h1>
+        </Link>
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
           {menuItems.map((item) => (
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton 
-                asChild 
                 isActive={isActive(item.href)} 
                 tooltip={item.label}
                 onClick={() => handleMenuClick(item.href)}
               >
-                <Link href={item.href}>
-                  <item.icon />
-                  <span>{item.label}</span>
-                </Link>
+                <item.icon />
+                <span>{item.label}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}

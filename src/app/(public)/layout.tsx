@@ -2,7 +2,7 @@
 
 import { PublicSidebar } from '@/components/layout/public-sidebar';
 import { PublicHeader } from '@/components/layout/public-header';
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
+import { SidebarProvider, SidebarInset, SidebarRail } from '@/components/ui/sidebar';
 
 export default function PublicLayout({
   children,
@@ -12,7 +12,8 @@ export default function PublicLayout({
   return (
     <SidebarProvider>
       <div className="bg-background text-foreground">
-        <PublicSidebar />
+        <PublicSidebar collapsible="icon" />
+        <SidebarRail />
         <SidebarInset>
           <PublicHeader />
           <main className="flex-1">{children}</main>
