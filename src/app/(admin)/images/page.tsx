@@ -1,17 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { doc } from 'firebase/firestore';
 import { useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { imageSlots } from '@/lib/image-config';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Save } from 'lucide-react';
+import { Save, Upload } from 'lucide-react';
 import Image from 'next/image';
+import { FileInput } from '@/components/ui/file-input';
 
 type ImageUrlData = {
   imageUrl: string;
@@ -25,28 +25,40 @@ function ImageSlotManager({ id, label, description, defaultUrl }: (typeof imageS
   const { data, isLoading } = useDoc<ImageUrlData>(docRef);
   
   const [currentUrl, setCurrentUrl] = useState('');
-  const [newUrl, setNewUrl] = useState('');
+  const [newImageDataUri, setNewImageDataUri] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
-  useState(() => {
-    if (data) {
-      setCurrentUrl(data.imageUrl);
-      setNewUrl(data.imageUrl);
-    } else {
-      setCurrentUrl(defaultUrl);
-      setNewUrl(defaultUrl);
-    }
+  useEffect(() => {
+    const initialUrl = data?.imageUrl || defaultUrl;
+    setCurrentUrl(initialUrl);
   }, [data, defaultUrl]);
 
-  const handleSave = () => {
-    if (!docRef) return;
-    setDocumentNonBlocking(docRef, { imageUrl: newUrl }, { merge: true });
-    toast({
-      title: 'Gambar Disimpan',
-      description: `URL gambar untuk "${label}" telah diperbarui.`,
-    });
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setNewImageDataUri(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
-  const effectiveUrl = currentUrl || defaultUrl;
+  const handleSave = () => {
+    if (!docRef || !newImageDataUri) return;
+    setDocumentNonBlocking(docRef, { imageUrl: newImageDataUri }, { merge: true });
+    toast({
+      title: 'Gambar Disimpan',
+      description: `Gambar untuk "${label}" telah diperbarui. Mungkin perlu beberapa saat hingga perubahan terlihat.`,
+    });
+    // Optimistically update the current URL
+    setCurrentUrl(newImageDataUri);
+    setNewImageDataUri(null);
+    setSelectedFile(null);
+  };
+
+  const effectiveUrl = newImageDataUri || currentUrl || defaultUrl;
 
   return (
     <Card>
@@ -63,16 +75,17 @@ function ImageSlotManager({ id, label, description, defaultUrl }: (typeof imageS
           </div>
         )}
         <div className="space-y-2">
-          <Label htmlFor={`url-${id}`}>URL Gambar Baru</Label>
-          <Input
-            id={`url-${id}`}
-            value={newUrl}
-            onChange={(e) => setNewUrl(e.target.value)}
-            placeholder="https://images.unsplash.com/..."
+          <Label htmlFor={`file-${id}`}>Unggah Gambar Baru (JPG/PNG)</Label>
+          <FileInput 
+            id={`file-${id}`}
+            onChange={handleFileChange}
+            accept="image/jpeg, image/png"
+            fileName={selectedFile?.name}
+            description="JPG, PNG"
             disabled={isLoading}
           />
         </div>
-        <Button onClick={handleSave} disabled={isLoading || newUrl === currentUrl}>
+        <Button onClick={handleSave} disabled={isLoading || !newImageDataUri}>
           <Save className="mr-2 h-4 w-4" />
           Simpan
         </Button>
@@ -89,8 +102,7 @@ export default function ImagesPage() {
         <CardHeader>
           <CardTitle className="font-headline">Manajemen Gambar Situs Publik</CardTitle>
           <CardDescription>
-            Ubah gambar yang ditampilkan di berbagai halaman situs publik dengan menyediakan URL gambar baru. 
-            Anda bisa mendapatkan URL dari situs seperti <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer" className='underline text-primary'>Unsplash</a> dengan mengklik kanan gambar dan memilih "Copy Image Address".
+            Ubah gambar yang ditampilkan di berbagai halaman situs publik dengan mengunggah file JPG atau PNG baru.
           </CardDescription>
         </CardHeader>
       </Card>
