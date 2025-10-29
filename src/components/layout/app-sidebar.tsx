@@ -11,7 +11,7 @@ import {
   Building2,
   Settings,
   Gift,
-  Image as ImageIcon,
+  ImageIcon,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -39,19 +39,19 @@ const settingsItems = [
     { href: '/images', label: 'Gambar Situs', icon: ImageIcon },
 ]
 
-export function AppSidebar({collapsible}: {collapsible?: SidebarProps["collapsible"]}) {
+export function AppSidebar() {
   const pathname = usePathname();
 
   const isActive = (href: string) => {
     // Handle special case for nested routes like /transactions/new
-    if (href === '/transactions' || href === '/settings') {
+    if (href === '/transactions' || href === '/settings' || href === '/images') {
         return pathname.startsWith(href);
     }
     return pathname === href;
   }
 
   return (
-    <Sidebar collapsible={collapsible}>
+    <Sidebar collapsible="icon">
       <SidebarHeader>
         <div className="flex items-center gap-2 p-2">
           <Building2 className="h-8 w-8 text-primary" />

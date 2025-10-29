@@ -6,7 +6,7 @@ import { SidebarProvider, SidebarInset, SidebarRail } from '@/components/ui/side
 export function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider defaultOpen={true}>
-      <AppSidebar collapsible="icon" />
+      <AppSidebar />
       <SidebarRail />
       <SidebarInset>
         <ProtectedRoute>
