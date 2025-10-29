@@ -26,7 +26,6 @@ const breadcrumbMap: { [key: string]: string } = {
   '/reports': 'Laporan',
   '/users': 'Manajemen Pengguna',
   '/settings': 'Pengaturan',
-  '/roles_admin': 'Manajemen Peran Admin'
 };
 
 export function Header() {
@@ -37,7 +36,9 @@ export function Header() {
   const router = useRouter();
 
   const handleLogout = async () => {
-    await signOut(auth);
+    if (auth) {
+      await signOut(auth);
+    }
     router.push('/admin-login');
   };
   

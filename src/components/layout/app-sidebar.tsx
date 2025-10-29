@@ -34,7 +34,6 @@ const menuItems = [
   { href: '/mustahik', label: 'Mustahik', icon: HeartHandshake },
   { href: '/reports', label: 'Laporan', icon: FileText },
   { href: '/users', label: 'Pengguna', icon: UserCog },
-  { href: '/roles_admin', label: 'Admin Roles', icon: Shield },
   { href: '/settings', label: 'Pengaturan', icon: Settings },
 ];
 
