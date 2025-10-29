@@ -21,6 +21,7 @@ const breadcrumbMap: { [key: string]: string } = {
   '/muzakki': 'Manajemen Muzakki',
   '/mustahik': 'Manajemen Mustahik',
   '/transactions': 'Manajemen Transaksi',
+  '/transactions/new': 'Tambah Transaksi Baru',
   '/reports': 'Laporan',
   '/users': 'Manajemen Pengguna',
   '/settings': 'Pengaturan',

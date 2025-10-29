@@ -1,9 +1,12 @@
+'use client';
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { transactions } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
+import Link from 'next/link';
 
 export default function TransactionsPage() {
   const formatCurrency = (amount: number) => {
@@ -21,9 +24,11 @@ export default function TransactionsPage() {
           <CardTitle className="font-headline">Manajemen Transaksi</CardTitle>
           <CardDescription>Catat dan kelola semua transaksi penerimaan dan penyaluran zakat.</CardDescription>
         </div>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Tambah Transaksi
+        <Button asChild>
+          <Link href="/transactions/new">
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Tambah Transaksi
+          </Link>
         </Button>
       </CardHeader>
       <CardContent>

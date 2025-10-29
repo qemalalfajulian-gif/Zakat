@@ -25,9 +25,9 @@ import { Separator } from '@/components/ui/separator';
 
 const menuItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/transactions', label: 'Transaksi', icon: ArrowRightLeft },
   { href: '/muzakki', label: 'Muzakki', icon: Users },
   { href: '/mustahik', label: 'Mustahik', icon: HeartHandshake },
-  { href: '/transactions', label: 'Transaksi', icon: ArrowRightLeft },
   { href: '/reports', label: 'Laporan', icon: FileText },
   { href: '/users', label: 'Pengguna', icon: UserCog },
   { href: '/settings', label: 'Pengaturan', icon: Settings },
@@ -35,6 +35,13 @@ const menuItems = [
 
 export function AppSidebar() {
   const pathname = usePathname();
+
+  const isActive = (href: string) => {
+    if (href === '/transactions') {
+        return pathname.startsWith('/transactions');
+    }
+    return pathname === href;
+  }
 
   return (
     <Sidebar>
@@ -48,7 +55,7 @@ export function AppSidebar() {
         <SidebarMenu>
           {menuItems.map((item) => (
             <SidebarMenuItem key={item.href}>
-              <SidebarMenuButton asChild isActive={pathname === item.href} tooltip={item.label}>
+              <SidebarMenuButton asChild isActive={isActive(item.href)} tooltip={item.label}>
                 <Link href={item.href}>
                   <item.icon />
                   <span>{item.label}</span>

@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, UserPlus, HandHeart } from 'lucide-react';
+import { PlusCircle, UserPlus, HandHeart, ArrowRightLeft } from 'lucide-react';
 import Link from 'next/link';
 
 export function QuickActions() {
@@ -12,27 +12,27 @@ export function QuickActions() {
       </CardHeader>
       <CardContent className="grid grid-cols-2 gap-4">
         <Button asChild variant="outline" size="lg" className="h-auto py-4 flex flex-col gap-2 transition-transform hover:scale-105">
-          <Link href="/dashboard/muzakki">
+          <Link href="/transactions/new">
+            <ArrowRightLeft className="h-8 w-8 text-primary" />
+            <span className="text-sm font-semibold text-center">Tambah Transaksi</span>
+          </Link>
+        </Button>
+         <Button asChild variant="outline" size="lg" className="h-auto py-4 flex flex-col gap-2 transition-transform hover:scale-105">
+          <Link href="/muzakki">
             <UserPlus className="h-8 w-8 text-primary" />
-            <span className="text-sm font-semibold text-center">Tambah Muzakki</span>
+            <span className="text-sm font-semibold text-center">Data Muzakki</span>
           </Link>
         </Button>
         <Button asChild variant="outline" size="lg" className="h-auto py-4 flex flex-col gap-2 transition-transform hover:scale-105">
-          <Link href="/dashboard/mustahik">
+          <Link href="/mustahik">
             <HandHeart className="h-8 w-8 text-primary" />
-            <span className="text-sm font-semibold text-center">Tambah Mustahik</span>
+            <span className="text-sm font-semibold text-center">Data Mustahik</span>
           </Link>
         </Button>
         <Button asChild variant="outline" size="lg" className="h-auto py-4 flex flex-col gap-2 transition-transform hover:scale-105">
-          <Link href="/dashboard/transactions">
+          <Link href="/reports">
             <PlusCircle className="h-8 w-8 text-accent" />
-            <span className="text-sm font-semibold text-center">Catat Zakat Fitrah</span>
-          </Link>
-        </Button>
-        <Button asChild variant="outline" size="lg" className="h-auto py-4 flex flex-col gap-2 transition-transform hover:scale-105">
-          <Link href="/dashboard/transactions">
-            <PlusCircle className="h-8 w-8 text-accent" />
-            <span className="text-sm font-semibold text-center">Catat Zakat Maal</span>
+            <span className="text-sm font-semibold text-center">Lihat Laporan</span>
           </Link>
         </Button>
       </CardContent>
