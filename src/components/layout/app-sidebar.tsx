@@ -33,12 +33,12 @@ const menuItems = [
   { href: '/muzakki', label: 'Muzakki', icon: Users },
   { href: '/mustahik', label: 'Mustahik', icon: HeartHandshake },
   { href: '/reports', label: 'Laporan', icon: FileText },
+  { href: '/about-editor', label: 'Editor \'Tentang Kami\'', icon: FileEdit },
 ];
 
 const settingsItems = [
     { href: '/settings', label: 'Pengaturan', icon: Settings },
     { href: '/images', label: 'Gambar Situs', icon: ImageIcon },
-    { href: '/about-editor', label: 'Editor \'Tentang Kami\'', icon: FileEdit },
 ]
 
 export function AppSidebar() {

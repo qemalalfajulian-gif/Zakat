@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, UserPlus, HandHeart, ArrowRightLeft } from 'lucide-react';
+import { PlusCircle, UserPlus, HandHeart, ArrowRightLeft, FileEdit } from 'lucide-react';
 import Link from 'next/link';
 
 export function QuickActions() {
@@ -30,9 +30,9 @@ export function QuickActions() {
           </Link>
         </Button>
         <Button asChild variant="outline" size="lg" className="h-auto py-4 flex flex-col gap-2 transition-transform hover:scale-105">
-          <Link href="/settings">
-            <PlusCircle className="h-8 w-8 text-accent" />
-            <span className="text-sm font-semibold text-center">Pengaturan</span>
+          <Link href="/about-editor">
+            <FileEdit className="h-8 w-8 text-accent" />
+            <span className="text-sm font-semibold text-center">Editor "Tentang Kami"</span>
           </Link>
         </Button>
       </CardContent>
