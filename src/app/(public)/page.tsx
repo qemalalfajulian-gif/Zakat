@@ -12,7 +12,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { HandHeart, ShieldCheck, Target, BookOpen, Stethoscope, Briefcase } from 'lucide-react';
+import { HandHeart, ShieldCheck, Target, BookOpen, Stethoscope, Briefcase, Info, Component, Users, Handshake, Newspaper, Scale, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -89,6 +89,51 @@ export default function PublicHomePage() {
       </Tabs>
     );
   };
+
+  const ctaItems = [
+    {
+      icon: Info,
+      title: 'Tentang Kami',
+      description: 'Pelajari lebih lanjut tentang visi, misi, dan nilai-nilai yang kami anut dalam mengelola dana ZIS.',
+      href: '/about'
+    },
+    {
+      icon: Component,
+      title: 'Program',
+      description: 'Jelajahi berbagai program penyaluran zakat kami yang berfokus pada pendidikan, kesehatan, dan ekonomi.',
+      href: '#'
+    },
+    {
+      icon: Users,
+      title: 'CSR Management',
+      description: 'Solusi bagi perusahaan untuk mengelola dana CSR secara transparan, akuntabel, dan berdampak.',
+      href: '#'
+    },
+    {
+      icon: HandHeart,
+      title: 'Layanan',
+      description: 'Dari konsultasi hingga pembayaran, kami menyediakan layanan lengkap untuk memudahkan Anda berzakat.',
+      href: '#'
+    },
+    {
+      icon: Handshake,
+      title: 'Kolaborasi',
+      description: 'Kami membuka pintu bagi individu, komunitas, dan korporasi untuk berkolaborasi dalam kebaikan.',
+      href: '#'
+    },
+    {
+      icon: Newspaper,
+      title: 'Berita',
+      description: 'Ikuti berita terbaru tentang kegiatan, capaian, dan kisah inspiratif dari program-program kami.',
+      href: '#'
+    },
+    {
+      icon: Scale,
+      title: 'Tata Kelola',
+      description: 'Memastikan setiap rupiah dikelola dengan prinsip Good Corporate Governance (GCG) dan syariah.',
+      href: '#'
+    }
+  ];
 
   return (
         <div className="flex flex-col min-h-screen">
@@ -215,6 +260,41 @@ export default function PublicHomePage() {
             </div>
           </section>
 
+          <section id="cta" className="w-full py-12 md:py-24 lg:py-32">
+            <div className="container px-4 md:px-6">
+                <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
+                    <div className="space-y-2">
+                        <h2 className="text-3xl font-bold font-headline tracking-tighter sm:text-4xl">
+                            Jelajahi SIMZAKAT Digital
+                        </h2>
+                        <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+                           Temukan bagaimana kami mengelola amanah Anda melalui pilar-pilar utama kami.
+                        </p>
+                    </div>
+                </div>
+                <div className="mx-auto grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {ctaItems.map((item) => (
+                        <Card key={item.title} className="flex flex-col overflow-hidden transition-all hover:shadow-xl hover:-translate-y-1">
+                            <CardHeader className="flex flex-row items-start gap-4">
+                                <item.icon className="h-8 w-8 text-primary flex-shrink-0" />
+                                <div className="space-y-1">
+                                    <CardTitle className="font-headline text-lg">{item.title}</CardTitle>
+                                    <CardDescription>{item.description}</CardDescription>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="mt-auto">
+                                <Button variant="link" asChild className="p-0 h-auto">
+                                    <Link href={item.href}>
+                                        Selengkapnya <ArrowRight className="ml-1 h-4 w-4" />
+                                    </Link>
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    ))}
+                </div>
+            </div>
+          </section>
+
           <section className="w-full py-12 md:py-24 lg:py-32">
             <div className="container px-4 md:px-6">
               <div className="flex flex-col items-center justify-center space-y-4 text-center">
@@ -228,7 +308,7 @@ export default function PublicHomePage() {
                 </div>
               </div>
               <div className="mx-auto grid max-w-5xl items-start gap-8 sm:grid-cols-2 md:gap-12 lg:grid-cols-3 lg:max-w-none mt-12">
-                <div className="grid gap-2 p-6 rounded-lg border hover:bg-card hover:shadow-lg transition-all">
+                <div className="grid gap-2 p-6 rounded-lg border hover:bg-card hover:shadow-lg transition-all animate-in fade-in-0 zoom-in-95 duration-500">
                   <div className="flex items-center gap-4">
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/20">
                       <BookOpen className="h-6 w-6 text-accent" />
@@ -239,7 +319,7 @@ export default function PublicHomePage() {
                     Memberikan beasiswa, bantuan perlengkapan sekolah, dan program bimbingan untuk anak-anak dari keluarga kurang mampu.
                   </p>
                 </div>
-                <div className="grid gap-2 p-6 rounded-lg border hover:bg-card hover:shadow-lg transition-all">
+                <div className="grid gap-2 p-6 rounded-lg border hover:bg-card hover:shadow-lg transition-all animate-in fade-in-0 zoom-in-95 duration-500">
                   <div className="flex items-center gap-4">
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/20">
                       <Stethoscope className="h-6 w-6 text-accent" />
@@ -250,7 +330,7 @@ export default function PublicHomePage() {
                     Menyediakan akses pengobatan gratis, layanan ambulans, serta program kesehatan preventif bagi dhuafa.
                   </p>
                 </div>
-                <div className="grid gap-2 p-6 rounded-lg border hover:bg-card hover:shadow-lg transition-all">
+                <div className="grid gap-2 p-6 rounded-lg border hover:bg-card hover:shadow-lg transition-all animate-in fade-in-0 zoom-in-95 duration-500">
                   <div className="flex items-center gap-4">
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/20">
                       <Briefcase className="h-6 w-6 text-accent" />
