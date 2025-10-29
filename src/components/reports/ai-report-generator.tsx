@@ -61,7 +61,7 @@ export function AiReportGenerator() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-center gap-4">
-        <FileInput onChange={handleFileChange} accept=".xml, .txt, .csv" />
+        <FileInput onChange={handleFileChange} accept=".xml, .txt, .csv, .pdf, .xls, .xlsx" />
         <Button onClick={handleGenerateReport} disabled={!file || isLoading} className="w-full sm:w-auto">
           {isLoading ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

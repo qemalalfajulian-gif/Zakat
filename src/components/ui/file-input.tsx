@@ -39,7 +39,7 @@ const FileInput = React.forwardRef<HTMLInputElement, FileInputProps>(
                   <p className="mb-1 text-sm text-muted-foreground">
                     <span className="font-semibold">Klik untuk memilih file</span>
                   </p>
-                  <p className="text-xs text-muted-foreground">XML, CSV, atau TXT</p>
+                  <p className="text-xs text-muted-foreground">XML, CSV, TXT, PDF, XLS, XLSX</p>
                 </>
               )}
             </div>
