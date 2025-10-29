@@ -20,6 +20,7 @@ import {
   SidebarMenuButton,
   SidebarContent,
   SidebarFooter,
+  type SidebarProps,
 } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
 
@@ -33,7 +34,7 @@ const menuItems = [
   { href: '/settings', label: 'Pengaturan', icon: Settings },
 ];
 
-export function AppSidebar() {
+export function AppSidebar({collapsible}: {collapsible?: SidebarProps["collapsible"]}) {
   const pathname = usePathname();
 
   const isActive = (href: string) => {
@@ -44,7 +45,7 @@ export function AppSidebar() {
   }
 
   return (
-    <Sidebar>
+    <Sidebar collapsible={collapsible}>
       <SidebarHeader>
         <div className="flex items-center gap-2 p-2">
           <Building2 className="h-8 w-8 text-primary" />
