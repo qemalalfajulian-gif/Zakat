@@ -25,9 +25,8 @@ export interface FirebaseContextState {
   areServicesAvailable: boolean; // True if core services (app, firestore, auth instance) are provided
   firebaseApp: FirebaseApp | null;
   firestore: Firestore | null;
-  auth: Auth | null; // The Auth service instance
-  // User authentication state
-  user: User | null;
+  auth: Auth | null;
+  user: User | null; // User object
   isUserLoading: boolean; // True during initial auth check
   userError: Error | null; // Error from auth listener
 }

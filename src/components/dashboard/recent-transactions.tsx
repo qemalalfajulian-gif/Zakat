@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowRight, MoreHorizontal, Pencil, Trash2, Loader2 } from 'lucide-react';
 import { useFirestore } from '@/firebase';
-import { collection, getDocs, Timestamp, query, where, orderBy, limit as firestoreLimit, doc } from 'firebase/firestore';
+import { collection, getDocs, Timestamp, query, where, orderBy, limit as firestoreLimit, doc, Query } from 'firebase/firestore';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -42,9 +42,15 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
         setIsLoading(true);
         const transactionsCollection = collection(firestore, 'zakat_transactions');
         
-        // Simplified query to avoid composite index requirement.
-        // We will filter for 'public' on the client side if needed.
-        const q = query(transactionsCollection, orderBy('transactionDate', 'desc'), firestoreLimit(queryLimit));
+        let q: Query;
+        if (publicOnly) {
+            // Query for public donations. No orderBy to avoid needing a composite index.
+            // We will sort client-side.
+            q = query(transactionsCollection, where('source', '==', 'public'), firestoreLimit(queryLimit));
+        } else {
+            // Default query for recent transactions. This index is simple and exists by default.
+            q = query(transactionsCollection, orderBy('transactionDate', 'desc'), firestoreLimit(queryLimit));
+        }
         
         const snapshot = await getDocs(q);
         
@@ -53,16 +59,16 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
           ...doc.data() as Omit<Transaction, 'id'>
         }));
 
-        // Client-side filtering
+        // If we fetched public only donations, sort them now on the client
         if (publicOnly) {
-          fetchedTransactions = fetchedTransactions.filter(t => t.source === 'public');
+          fetchedTransactions.sort((a, b) => b.transactionDate.toMillis() - a.transactionDate.toMillis());
         }
 
         setTransactions(fetchedTransactions);
       } catch (err: any) {
         let errorMessage = 'Gagal memuat transaksi. ';
         if (err.message.includes('requires an index')) {
-          errorMessage += `Kueri memerlukan indeks Firestore. Silakan buat indeks komposit untuk koleksi 'zakat_transactions' pada kolom 'source' (ascending) dan 'transactionDate' (descending).`;
+          errorMessage += `The query requires an index. You can create it here: ${err.message.substring(err.message.indexOf('https://'))}`;
         } else {
           errorMessage += err.message;
         }
