@@ -46,7 +46,7 @@ export default function MuzakkiPage() {
   const { toast } = useToast();
   const firestore = useFirestore();
 
-  const { control, register, handleSubmit, reset, setValue, watch } = useForm<Muzakki>({
+  const { control, register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<Muzakki>({
     resolver: zodResolver(MuzakkiSchema),
     defaultValues: {
       name: '',
@@ -235,7 +235,7 @@ export default function MuzakkiPage() {
                             <AlertDialogFooter>
                               <AlertDialogCancel>Batal</AlertDialogCancel>
                                <AlertDialogAction
-                                onClick={() => handleDelete(m.id)}
+                                onClick={() => handleDelete(m.id!)}
                                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                               >
                                 Hapus
@@ -268,11 +268,12 @@ export default function MuzakkiPage() {
             <div className="space-y-1">
               <Label htmlFor="name">Nama</Label>
               <Input id="name" {...register('name')} />
+               {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
             </div>
             <div className="space-y-1">
               <Label htmlFor="address">Alamat</Label>
               <div className="col-span-3 flex items-center gap-2">
-                <Input id="address" {...register('address')} value={address} />
+                <Input id="address" {...register('address')} value={address ?? ''} />
                 <Button type="button" variant="outline" size="icon" onClick={handleTrackLocation}>
                   <MapPin className="h-4 w-4" />
                   <span className="sr-only">Lacak Lokasi</span>
