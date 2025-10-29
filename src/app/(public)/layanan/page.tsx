@@ -1,10 +1,55 @@
 'use client';
 
-import { Calculator, QrCode, MessageCircleQuestion, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { Calculator, QrCode, MessageCircleQuestion, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
+import { doc } from 'firebase/firestore';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { Skeleton } from '@/components/ui/skeleton';
+import { imageSlots } from '@/lib/image-config';
+
+// Helper function to get image URL
+const usePublicImage = (imageId: string) => {
+  const firestore = useFirestore();
+  const docRef = useMemoFirebase(() => firestore ? doc(firestore, 'site_settings', `image_${imageId}`) : null, [firestore, imageId]);
+  const { data, isLoading } = useDoc<{ imageUrl: string }>(docRef);
+  const defaultUrl = imageSlots.find(slot => slot.id === imageId)?.defaultUrl || '';
+  return { imageUrl: data?.imageUrl || defaultUrl, isLoading };
+};
+
+const ServiceSection = ({ icon, title, description, actionText, href, imageId, imageHint, isReversed = false }) => {
+    const { imageUrl, isLoading } = usePublicImage(imageId);
+    const Icon = icon;
+
+    return (
+        <div className="grid md:grid-cols-2 items-center gap-8 md:gap-12">
+            <div className={`aspect-h-3 aspect-w-4 rounded-xl overflow-hidden shadow-lg relative ${isReversed ? 'md:order-last' : ''}`}>
+                 {isLoading ? <Skeleton className='h-full w-full' /> : (
+                    <Image
+                        src={imageUrl}
+                        alt={title}
+                        fill
+                        className="object-cover"
+                        data-ai-hint={imageHint}
+                    />
+                 )}
+            </div>
+            <div className="flex flex-col items-start text-left">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-6">
+                    <Icon className="h-8 w-8 text-primary" />
+                </div>
+                <h3 className="text-2xl font-bold font-headline">{title}</h3>
+                <p className="text-base text-muted-foreground mt-2 flex-grow">{description}</p>
+                <Button variant="link" asChild className="mt-6 p-0">
+                    <Link href={href}>{actionText}</Link>
+                </Button>
+            </div>
+        </div>
+    );
+};
+
 
 export default function LayananPage() {
   const router = useRouter();
@@ -16,7 +61,7 @@ export default function LayananPage() {
       description: 'Hitung kewajiban zakat maal Anda dengan mudah dan akurat menggunakan kalkulator interaktif kami. Memastikan Anda menunaikan zakat sesuai dengan nishab dan haulnya.',
       actionText: 'Gunakan Kalkulator',
       href: '#',
-      imageUrl: 'https://images.unsplash.com/photo-1554224155-1696413565d3?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      imageId: 'layanan-kalkulator',
       imageHint: 'calculator finances',
     },
     {
@@ -25,7 +70,7 @@ export default function LayananPage() {
       description: 'Tunaikan zakat, infaq, dan sedekah Anda kapan saja dan di mana saja melalui berbagai metode pembayaran digital yang cepat, aman, dan tercatat.',
       actionText: 'Tunaikan Zakat Sekarang',
       href: '/',
-      imageUrl: 'https://images.unsplash.com/photo-1593431897333-ea8f9b45e076?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      imageId: 'layanan-pembayaran',
       imageHint: 'phone payment',
     },
     {
@@ -34,7 +79,7 @@ export default function LayananPage() {
       description: 'Memiliki pertanyaan seputar zakat? Tim ahli kami siap membantu memberikan penjelasan dan panduan sesuai dengan kaidah syariah.',
       actionText: 'Hubungi Kami',
       href: '/kolaborasi',
-      imageUrl: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      imageId: 'layanan-konsultasi',
       imageHint: 'friendly discussion',
     },
   ];
@@ -55,28 +100,11 @@ export default function LayananPage() {
           </div>
           <div className="mx-auto mt-16 grid max-w-6xl gap-12">
             {services.map((service, index) => (
-              <div key={service.title} className="grid md:grid-cols-2 items-center gap-8 md:gap-12">
-                <div className={`aspect-h-3 aspect-w-4 rounded-xl overflow-hidden shadow-lg ${index % 2 === 1 ? 'md:order-last' : ''}`}>
-                    <Image
-                        src={service.imageUrl}
-                        alt={service.title}
-                        width={600}
-                        height={450}
-                        className="object-cover"
-                        data-ai-hint={service.imageHint}
-                    />
-                </div>
-                <div className="flex flex-col items-start text-left">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-6">
-                    <service.icon className="h-8 w-8 text-primary" />
-                  </div>
-                  <h3 className="text-2xl font-bold font-headline">{service.title}</h3>
-                  <p className="text-base text-muted-foreground mt-2 flex-grow">{service.description}</p>
-                  <Button variant="link" asChild className="mt-6 p-0">
-                    <Link href={service.href}>{service.actionText}</Link>
-                  </Button>
-                </div>
-              </div>
+              <ServiceSection 
+                key={service.title}
+                {...service}
+                isReversed={index % 2 === 1}
+              />
             ))}
           </div>
         </div>

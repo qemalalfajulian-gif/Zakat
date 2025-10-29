@@ -6,15 +6,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
-import { updateProfile, signOut } from 'firebase/auth';
+import { useAuth, useUser, useFirestore } from '@/firebase';
+import { updateProfile } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
-import { Upload, Trash2, AlertTriangle, Image as ImageIcon } from 'lucide-react';
+import { Upload, Trash2, AlertTriangle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { deleteAllData } from '@/lib/delete-all-data';
-import { doc } from 'firebase/firestore';
-import { FileInput } from '@/components/ui/file-input';
 
 
 export default function SettingsPage() {
@@ -31,14 +29,6 @@ export default function SettingsPage() {
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  const [qrisImageDataUri, setQrisImageDataUri] = useState('');
-  const [isSavingQris, setIsSavingQris] = useState(false);
-  const [qrisFile, setQrisFile] = useState<File | null>(null);
-
-  // Firestore reference for QRIS image setting
-  const qrisDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'site_settings', 'qris_image') : null, [firestore]);
-  const { data: qrisSetting, isLoading: isQrisLoading } = useDoc<{ qrisImageDataUri: string }>(qrisDocRef);
-
   useEffect(() => {
     if (user) {
       setDisplayName(user.displayName || '');
@@ -46,11 +36,6 @@ export default function SettingsPage() {
     }
   }, [user]);
 
-  useEffect(() => {
-    if (qrisSetting) {
-      setQrisImageDataUri(qrisSetting.qrisImageDataUri || '');
-    }
-  }, [qrisSetting]);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -63,34 +48,17 @@ export default function SettingsPage() {
     }
   };
 
-  const handleQrisFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file && (file.type === 'image/jpeg' || file.type === 'image/png')) {
-        setQrisFile(file);
-        const reader = new FileReader();
-        reader.onloadend = () => {
-            setQrisImageDataUri(reader.result as string);
-        };
-        reader.readAsDataURL(file);
-    } else {
-        toast({
-            variant: 'destructive',
-            title: 'File tidak valid',
-            description: 'Silakan pilih file dengan format JPG atau PNG.',
-        });
-    }
-  };
 
   const handleUploadClick = () => {
     fileInputRef.current?.click();
   };
 
   const handleSaveProfile = async () => {
-    if (!user) return;
+    if (!user || !auth?.currentUser) return;
 
     setIsSavingProfile(true);
     try {
-      await updateProfile(user, {
+      await updateProfile(auth.currentUser, {
         displayName: displayName,
         photoURL: photoURL,
       });
@@ -109,25 +77,6 @@ export default function SettingsPage() {
     }
   };
   
-  const handleSaveQris = () => {
-    if (!qrisDocRef || !qrisImageDataUri) {
-        toast({
-            variant: 'destructive',
-            title: 'Gagal Menyimpan',
-            description: 'Tidak ada gambar QRIS untuk disimpan.',
-        });
-        return;
-    };
-    setIsSavingQris(true);
-    setDocumentNonBlocking(qrisDocRef, { qrisImageDataUri: qrisImageDataUri }, { merge: true });
-    toast({
-        title: 'Gambar QRIS Diperbarui',
-        description: 'Gambar QRIS baru telah berhasil disimpan.',
-    });
-    setIsSavingQris(false);
-    setQrisFile(null); // Clear the file input state
-  }
-
   const handleDeleteAllData = async () => {
     if (!firestore) return;
     setIsDeleting(true);
@@ -205,39 +154,6 @@ export default function SettingsPage() {
               {isSavingProfile ? 'Menyimpan...' : 'Simpan Perubahan'}
             </Button>
           </CardContent>
-        </Card>
-
-        <Card>
-            <CardHeader>
-                <CardTitle className="font-headline flex items-center gap-2">
-                    <ImageIcon />
-                    Pengaturan Situs
-                </CardTitle>
-                <CardDescription>Kelola gambar dan konten yang ditampilkan di situs publik.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label>Gambar QRIS</Label>
-                  <FileInput
-                    onChange={handleQrisFileChange}
-                    accept="image/png, image/jpeg"
-                    fileName={qrisFile?.name}
-                    disabled={isQrisLoading || isSavingQris}
-                    description="Pilih file JPG atau PNG untuk QRIS."
-                  />
-                </div>
-                {qrisImageDataUri && (
-                    <div className="space-y-2">
-                        <Label>Pratinjau</Label>
-                        <div className="flex justify-center rounded-lg border bg-muted/50 p-4">
-                            <img src={qrisImageDataUri} alt="Preview QRIS" className="max-w-xs rounded-lg border p-1" />
-                        </div>
-                    </div>
-                )}
-                <Button onClick={handleSaveQris} disabled={isSavingQris || isQrisLoading || !qrisImageDataUri}>
-                    {isSavingQris ? 'Menyimpan...' : 'Simpan Gambar QRIS'}
-                </Button>
-            </CardContent>
         </Card>
 
         <Card className="border-destructive">

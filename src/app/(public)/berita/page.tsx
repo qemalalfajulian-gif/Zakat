@@ -5,6 +5,52 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { doc } from 'firebase/firestore';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { Skeleton } from '@/components/ui/skeleton';
+import { imageSlots } from '@/lib/image-config';
+
+
+// Helper function to get image URL
+const usePublicImage = (imageId: string) => {
+  const firestore = useFirestore();
+  const docRef = useMemoFirebase(() => firestore ? doc(firestore, 'site_settings', `image_${imageId}`) : null, [firestore, imageId]);
+  const { data, isLoading } = useDoc<{ imageUrl: string }>(docRef);
+  const defaultUrl = imageSlots.find(slot => slot.id === imageId)?.defaultUrl || '';
+  return { imageUrl: data?.imageUrl || defaultUrl, isLoading };
+};
+
+const NewsItem = ({ title, category, date, imageId, imageHint, excerpt }) => {
+    const { imageUrl, isLoading } = usePublicImage(imageId);
+
+    return (
+        <div className="grid md:grid-cols-5 gap-6 items-start">
+            <div className="md:col-span-2 rounded-lg overflow-hidden relative aspect-w-4 aspect-h-3">
+              {isLoading ? <Skeleton className='h-full w-full' /> : (
+                <Image
+                    src={imageUrl}
+                    alt={title}
+                    fill
+                    className="object-cover"
+                    data-ai-hint={imageHint}
+                />
+              )}
+            </div>
+            <div className="md:col-span-3">
+                <p className="text-sm text-primary font-semibold">{category}</p>
+                <p className="text-xs text-muted-foreground mt-1 mb-2">{date}</p>
+                <h2 className="text-xl font-bold font-headline hover:text-primary transition-colors">
+                    <Link href="#">{title}</Link>
+                </h2>
+                <p className="mt-2 text-sm text-muted-foreground">{excerpt}</p>
+                <Button variant="link" asChild className="p-0 mt-2">
+                    <Link href="#">Baca Selengkapnya</Link>
+                </Button>
+            </div>
+        </div>
+    );
+};
+
 
 export default function BeritaPage() {
   const router = useRouter();
@@ -15,7 +61,7 @@ export default function BeritaPage() {
       title: 'Penyaluran Bantuan Pendidikan untuk 100 Anak Yatim di Desa Sukamaju',
       category: 'Program Pendidikan',
       date: '15 Juni 2024',
-      imageUrl: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      imageId: 'berita-1',
       imageHint: 'children studying',
       excerpt: 'SIMZAKAT Digital berhasil menyalurkan paket bantuan pendidikan berupa seragam, buku, dan alat tulis kepada 100 anak yatim dan dhuafa...',
     },
@@ -24,7 +70,7 @@ export default function BeritaPage() {
       title: 'Kolaborasi dengan PT. Maju Jaya untuk Program Pemberdayaan Ekonomi UMKM',
       category: 'CSR & Kolaborasi',
       date: '10 Juni 2024',
-      imageUrl: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      imageId: 'berita-2',
       imageHint: 'small business',
       excerpt: 'Sebuah langkah strategis diambil melalui kemitraan dengan PT. Maju Jaya untuk memberikan modal usaha dan pendampingan bagi 50 pelaku UMKM...',
     },
@@ -33,7 +79,7 @@ export default function BeritaPage() {
       title: 'Layanan Kesehatan Gratis Berhasil Melayani Lebih dari 500 Warga',
       category: 'Program Kesehatan',
       date: '05 Juni 2024',
-      imageUrl: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?q=80&w=2070&auto=format&fit=crop&ixlib_rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      imageId: 'berita-3',
       imageHint: 'medical checkup',
       excerpt: 'Program pemeriksaan kesehatan dan pengobatan gratis yang diadakan di 3 lokasi berbeda mendapatkan antusiasme tinggi dari masyarakat...',
     },
@@ -55,30 +101,7 @@ export default function BeritaPage() {
           </div>
           <div className="mx-auto mt-16 grid max-w-5xl gap-12">
             {newsItems.map((item) => (
-              <div key={item.id} className="grid md:grid-cols-5 gap-6 items-start">
-                <div className="md:col-span-2 rounded-lg overflow-hidden">
-                  <Image
-                    src={item.imageUrl}
-                    alt={item.title}
-                    width={600}
-                    height={400}
-                    layout="responsive"
-                    className="object-cover"
-                    data-ai-hint={item.imageHint}
-                  />
-                </div>
-                <div className="md:col-span-3">
-                  <p className="text-sm text-primary font-semibold">{item.category}</p>
-                  <p className="text-xs text-muted-foreground mt-1 mb-2">{item.date}</p>
-                  <h2 className="text-xl font-bold font-headline hover:text-primary transition-colors">
-                    <Link href="#">{item.title}</Link>
-                  </h2>
-                  <p className="mt-2 text-sm text-muted-foreground">{item.excerpt}</p>
-                  <Button variant="link" asChild className="p-0 mt-2">
-                    <Link href="#">Baca Selengkapnya</Link>
-                  </Button>
-                </div>
-              </div>
+              <NewsItem key={item.id} {...item} />
             ))}
           </div>
         </div>

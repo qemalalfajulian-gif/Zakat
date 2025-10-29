@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { doc } from 'firebase/firestore';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -16,11 +18,24 @@ import { HandHeart, ShieldCheck, Target, BookOpen, Stethoscope, Briefcase, Info,
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { Skeleton } from '@/components/ui/skeleton';
+import { imageSlots } from '@/lib/image-config';
+
+// Helper function to get image URL
+const usePublicImage = (imageId: string) => {
+  const firestore = useFirestore();
+  const docRef = useMemoFirebase(() => firestore ? doc(firestore, 'site_settings', `image_${imageId}`) : null, [firestore, imageId]);
+  const { data, isLoading } = useDoc<{ imageUrl: string }>(docRef);
+  const defaultUrl = imageSlots.find(slot => slot.id === imageId)?.defaultUrl || '';
+  return { imageUrl: data?.imageUrl || defaultUrl, isLoading };
+};
 
 export default function PublicHomePage() {
   const [maalAmount, setMaalAmount] = useState('2500000');
   const [fitrahAmount, setFitrahAmount] = useState('45000');
   const router = useRouter();
+
+  const { imageUrl: heroImageUrl, isLoading: isHeroLoading } = usePublicImage('home-hero');
 
   const formatCurrency = (value: string | number) => {
     const num = Number(String(value).replace(/[^0-9]/g, ''));
@@ -140,13 +155,16 @@ export default function PublicHomePage() {
         <div className="flex flex-col min-h-screen">
           <section className="relative w-full py-20 md:py-32 lg:py-40">
               <div className="absolute inset-0 -z-10">
-                <Image
-                    src="https://images.unsplash.com/photo-1511203582326-e2414a1a39b9?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                    alt="Happy child"
-                    fill
-                    className="object-cover"
-                    data-ai-hint="smiling child"
-                />
+                {isHeroLoading ? <Skeleton className='h-full w-full' /> : (
+                    <Image
+                        src={heroImageUrl}
+                        alt="Happy child"
+                        fill
+                        className="object-cover"
+                        data-ai-hint="smiling child"
+                        priority
+                    />
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-background/20 to-transparent" />
               </div>
             <div className="container px-4 md:px-6">

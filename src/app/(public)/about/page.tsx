@@ -5,9 +5,23 @@ import Image from "next/image";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import { doc } from 'firebase/firestore';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { Skeleton } from '@/components/ui/skeleton';
+import { imageSlots } from '@/lib/image-config';
+
+// Helper function to get image URL
+const usePublicImage = (imageId: string) => {
+  const firestore = useFirestore();
+  const docRef = useMemoFirebase(() => firestore ? doc(firestore, 'site_settings', `image_${imageId}`) : null, [firestore, imageId]);
+  const { data, isLoading } = useDoc<{ imageUrl: string }>(docRef);
+  const defaultUrl = imageSlots.find(slot => slot.id === imageId)?.defaultUrl || '';
+  return { imageUrl: data?.imageUrl || defaultUrl, isLoading };
+};
 
 export default function AboutPage() {
   const router = useRouter();
+  const { imageUrl, isLoading } = usePublicImage('about-main');
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -42,14 +56,16 @@ export default function AboutPage() {
                 </ul>
               </div>
               <div className="aspect-w-4 aspect-h-3 rounded-xl overflow-hidden shadow-xl">
-                 <Image
-                    src="https://images.unsplash.com/photo-1579154267258-c0ef7b28a95b?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                    alt="Team collaboration"
-                    width={800}
-                    height={600}
-                    className="object-cover"
-                    data-ai-hint="team discussion"
-                 />
+                 {isLoading ? <Skeleton className='h-full w-full' /> : (
+                    <Image
+                        src={imageUrl}
+                        alt="Team collaboration"
+                        width={800}
+                        height={600}
+                        className="object-cover"
+                        data-ai-hint="team discussion"
+                    />
+                 )}
               </div>
             </div>
           </div>

@@ -1,0 +1,92 @@
+export const imageSlots = [
+  {
+    id: "home-hero",
+    label: "Gambar Hero Halaman Utama",
+    description: "Gambar latar belakang utama yang ditampilkan di bagian atas halaman beranda.",
+    defaultUrl: "https://images.unsplash.com/photo-1511203582326-e2414a1a39b9?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: "about-main",
+    label: "Gambar Halaman Tentang Kami",
+    description: "Gambar yang ditampilkan di samping teks visi dan misi.",
+    defaultUrl: "https://images.unsplash.com/photo-1579154267258-c0ef7b28a95b?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: "program-pendidikan",
+    label: "Gambar Program Pendidikan",
+    description: "Gambar untuk kartu Program Pendidikan Cerdas.",
+    defaultUrl: "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: "program-kesehatan",
+    label: "Gambar Program Kesehatan",
+    description: "Gambar untuk kartu Program Sehat Sejahtera.",
+    defaultUrl: "https://images.unsplash.com/photo-1532938912279-503d0d399182?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: "program-ekonomi",
+    label: "Gambar Program Ekonomi",
+    description: "Gambar untuk kartu Program Ekonomi Mandiri.",
+    defaultUrl: "https://images.unsplash.com/photo-1556740738-b6a63e2775df?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: "layanan-kalkulator",
+    label: "Gambar Layanan Kalkulator",
+    description: "Gambar ilustrasi untuk layanan Kalkulator Zakat.",
+    defaultUrl: "https://images.unsplash.com/photo-1554224155-1696413565d3?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: "layanan-pembayaran",
+    label: "Gambar Layanan Pembayaran",
+    description: "Gambar ilustrasi untuk layanan Pembayaran Digital.",
+    defaultUrl: "https://images.unsplash.com/photo-1593431897333-ea8f9b45e076?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: "layanan-konsultasi",
+    label: "Gambar Layanan Konsultasi",
+    description: "Gambar ilustrasi untuk layanan Konsultasi Zakat.",
+    defaultUrl: "https://images.unsplash.com/photo-1543269865-cbf427effbad?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: "tata-kelola-hero",
+    label: "Gambar Hero Tata Kelola",
+    description: "Gambar latar di halaman Tata Kelola.",
+    defaultUrl: "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?q=80&w=2232&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: "csr-hero",
+    label: "Gambar Hero Halaman CSR",
+    description: "Gambar latar di halaman Manajemen CSR.",
+    defaultUrl: "https://images.unsplash.com/photo-1600880292203-757bb62b4baf?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: "kolaborasi-hero",
+    label: "Gambar Hero Halaman Kolaborasi",
+    description: "Gambar latar di halaman Kolaborasi.",
+    defaultUrl: "https://images.unsplash.com/photo-1543269865-0a740d43b90c?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: "berita-1",
+    label: "Gambar Berita 1",
+    description: "Gambar untuk item berita pertama.",
+    defaultUrl: "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: "berita-2",
+    label: "Gambar Berita 2",
+    description: "Gambar untuk item berita kedua.",
+    defaultUrl: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+  {
+    id: "berita-3",
+    label: "Gambar Berita 3",
+    description: "Gambar untuk item berita ketiga.",
+    defaultUrl: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?q=80&w=2070&auto=format&fit=crop&ixlib_rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  },
+    {
+    id: "qris-payment",
+    label: "Gambar Kode QRIS",
+    description: "Kode QRIS yang ditampilkan pada halaman pembayaran.",
+    defaultUrl: "https://placehold.co/300x300/png?text=QRIS",
+  },
+];

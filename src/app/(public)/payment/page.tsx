@@ -1,16 +1,26 @@
 'use client';
 
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Building2, CheckCircle, Loader2 } from 'lucide-react';
+import { ArrowLeft, Building2, CheckCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { addDocumentNonBlocking, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, serverTimestamp, doc } from 'firebase/firestore';
 import Image from 'next/image';
 import { Skeleton } from '@/components/ui/skeleton';
+import { imageSlots } from '@/lib/image-config';
+
+// Helper function to get image URL
+const usePublicImage = (imageId: string) => {
+  const firestore = useFirestore();
+  const docRef = useMemoFirebase(() => firestore ? doc(firestore, 'site_settings', `image_${imageId}`) : null, [firestore, imageId]);
+  const { data, isLoading } = useDoc<{ imageUrl: string }>(docRef);
+  const defaultUrl = imageSlots.find(slot => slot.id === imageId)?.defaultUrl || '';
+  return { imageUrl: data?.imageUrl || defaultUrl, isLoading };
+};
 
 function PaymentForm() {
   const router = useRouter();
@@ -28,8 +38,7 @@ function PaymentForm() {
   const zakatType = searchParams.get('type');
   
   // Get QRIS image URL from Firestore
-  const qrisDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'site_settings', 'qris_image') : null, [firestore]);
-  const { data: qrisSetting, isLoading: isQrisLoading } = useDoc<{ qrisImageDataUri: string }>(qrisDocRef);
+  const { imageUrl: qrisImageUrl, isLoading: isQrisLoading } = usePublicImage('qris-payment');
 
   const formatCurrency = (value: string | number) => {
     const num = Number(String(value).replace(/[^0-9]/g, ''));
@@ -100,9 +109,9 @@ function PaymentForm() {
             <div className="flex justify-center">
                 {isQrisLoading ? (
                   <Skeleton className="h-[300px] w-[300px] rounded-lg" />
-                ) : qrisSetting?.qrisImageDataUri ? (
+                ) : qrisImageUrl ? (
                     <Image 
-                        src={qrisSetting.qrisImageDataUri}
+                        src={qrisImageUrl}
                         alt="Kode Pembayaran QRIS"
                         width={300}
                         height={300}
@@ -123,7 +132,7 @@ function PaymentForm() {
             </p>
         </CardContent>
         <CardFooter>
-            <Button className="w-full" onClick={handleConfirmPayment} disabled={isLoading || isQrisLoading || !qrisSetting?.qrisImageDataUri}>
+            <Button className="w-full" onClick={handleConfirmPayment} disabled={isLoading || isQrisLoading || !qrisImageUrl}>
                 {isLoading ? 'Memproses...' : (
                     <>
                         <CheckCircle className="mr-2 h-4 w-4" />

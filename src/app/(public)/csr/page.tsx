@@ -5,9 +5,23 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
+import { doc } from 'firebase/firestore';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { Skeleton } from '@/components/ui/skeleton';
+import { imageSlots } from '@/lib/image-config';
+
+// Helper function to get image URL
+const usePublicImage = (imageId: string) => {
+  const firestore = useFirestore();
+  const docRef = useMemoFirebase(() => firestore ? doc(firestore, 'site_settings', `image_${imageId}`) : null, [firestore, imageId]);
+  const { data, isLoading } = useDoc<{ imageUrl: string }>(docRef);
+  const defaultUrl = imageSlots.find(slot => slot.id === imageId)?.defaultUrl || '';
+  return { imageUrl: data?.imageUrl || defaultUrl, isLoading };
+};
 
 export default function CsrPage() {
   const router = useRouter();
+  const { imageUrl, isLoading } = usePublicImage('csr-hero');
 
   const benefits = [
     {
@@ -32,13 +46,15 @@ export default function CsrPage() {
       <main className="flex-1">
         <div className="relative">
             <div className="absolute inset-0 -z-10 h-[50vh]">
-                <Image
-                    src="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                    alt="Corporate professionals"
-                    fill
-                    className="object-cover"
-                    data-ai-hint="business meeting"
-                />
+                {isLoading ? <Skeleton className='h-full w-full' /> : (
+                    <Image
+                        src={imageUrl}
+                        alt="Corporate professionals"
+                        fill
+                        className="object-cover"
+                        data-ai-hint="business meeting"
+                    />
+                )}
                 <div className="absolute inset-0 bg-black/60" />
             </div>
             <div className="container px-4 md:px-6 py-12 md:py-24 lg:py-32 relative text-center">

@@ -8,10 +8,10 @@ import {
   HeartHandshake,
   ArrowRightLeft,
   FileText,
-  UserCog,
   Building2,
   Settings,
   Gift,
+  Image as ImageIcon,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -32,15 +32,20 @@ const menuItems = [
   { href: '/muzakki', label: 'Muzakki', icon: Users },
   { href: '/mustahik', label: 'Mustahik', icon: HeartHandshake },
   { href: '/reports', label: 'Laporan', icon: FileText },
-  { href: '/settings', label: 'Pengaturan', icon: Settings },
 ];
+
+const settingsItems = [
+    { href: '/settings', label: 'Pengaturan', icon: Settings },
+    { href: '/images', label: 'Gambar Situs', icon: ImageIcon },
+]
 
 export function AppSidebar({collapsible}: {collapsible?: SidebarProps["collapsible"]}) {
   const pathname = usePathname();
 
   const isActive = (href: string) => {
-    if (href === '/transactions') {
-        return pathname.startsWith('/transactions');
+    // Handle special case for nested routes like /transactions/new
+    if (href === '/transactions' || href === '/settings') {
+        return pathname.startsWith(href);
     }
     return pathname === href;
   }
@@ -56,6 +61,19 @@ export function AppSidebar({collapsible}: {collapsible?: SidebarProps["collapsib
       <SidebarContent>
         <SidebarMenu>
           {menuItems.map((item) => (
+            <SidebarMenuItem key={item.href}>
+              <SidebarMenuButton asChild isActive={isActive(item.href)} tooltip={item.label}>
+                <Link href={item.href}>
+                  <item.icon />
+                  <span>{item.label}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+        <Separator className="my-4" />
+         <SidebarMenu>
+          {settingsItems.map((item) => (
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton asChild isActive={isActive(item.href)} tooltip={item.label}>
                 <Link href={item.href}>

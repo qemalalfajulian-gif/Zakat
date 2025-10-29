@@ -5,9 +5,23 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
+import { doc } from 'firebase/firestore';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { Skeleton } from '@/components/ui/skeleton';
+import { imageSlots } from '@/lib/image-config';
+
+// Helper function to get image URL
+const usePublicImage = (imageId: string) => {
+  const firestore = useFirestore();
+  const docRef = useMemoFirebase(() => firestore ? doc(firestore, 'site_settings', `image_${imageId}`) : null, [firestore, imageId]);
+  const { data, isLoading } = useDoc<{ imageUrl: string }>(docRef);
+  const defaultUrl = imageSlots.find(slot => slot.id === imageId)?.defaultUrl || '';
+  return { imageUrl: data?.imageUrl || defaultUrl, isLoading };
+};
 
 export default function TataKelolaPage() {
   const router = useRouter();
+  const { imageUrl, isLoading } = usePublicImage('tata-kelola-hero');
 
   const principles = [
     {
@@ -37,13 +51,15 @@ export default function TataKelolaPage() {
                 <span className="sr-only">Kembali</span>
             </Button>
              <div className="absolute inset-0 -z-10">
-                <Image
-                    src="https://images.unsplash.com/photo-1556761175-5973dc0f32e7?q=80&w=2232&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                    alt="Handshake over documents"
-                    fill
-                    className="object-cover"
-                    data-ai-hint="business agreement"
-                />
+                {isLoading ? <Skeleton className='h-full w-full' /> : (
+                  <Image
+                      src={imageUrl}
+                      alt="Handshake over documents"
+                      fill
+                      className="object-cover"
+                      data-ai-hint="business agreement"
+                  />
+                )}
                  <div className="absolute inset-0 bg-black/50" />
             </div>
             <div className="mx-auto max-w-3xl text-center text-white">
