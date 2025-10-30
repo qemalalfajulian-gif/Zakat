@@ -59,7 +59,6 @@ export default function LoginPage() {
         assignedAt: new Date().toISOString(),
         id: user.uid,
     });
-    console.log(`Peran admin berhasil dibuat untuk pengguna: ${user.email}`);
   }
 
 
