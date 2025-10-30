@@ -13,8 +13,9 @@ import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LoadingScreen } from '@/components/ui/loading-screen';
-import { doc, setDoc } from 'firebase/firestore';
-import { useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { useFirestore, setDocumentNonBlocking } from '@/firebase';
+import type { User } from 'firebase/auth';
 
 
 export default function LoginPage() {
@@ -49,10 +50,10 @@ export default function LoginPage() {
     }
   };
   
-  const setAdminRole = async (user: any) => {
+  const setAdminRole = (user: User) => {
     if (!firestore) throw new Error("Firestore not initialized");
     const adminRoleRef = doc(firestore, 'roles_admin', user.uid);
-    await setDoc(adminRoleRef, {
+    setDocumentNonBlocking(adminRoleRef, {
         email: user.email,
         role: 'admin',
         assignedAt: new Date().toISOString(),
@@ -73,7 +74,7 @@ export default function LoginPage() {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       // Automatically set admin role for the new user
-      await setAdminRole(userCredential.user);
+      setAdminRole(userCredential.user);
       toast({ title: 'Pendaftaran Berhasil', description: 'Peran admin telah diberikan. Anda akan dialihkan ke dasbor.' });
       router.push('/dashboard');
     } catch (error: any) {
