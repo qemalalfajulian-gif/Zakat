@@ -29,6 +29,7 @@ export type Transaction = {
   mustahikId?: string;
   email?: string;
   status?: 'pending' | 'success' | 'memproses';
+  zakatType: 'maal' | 'fitrah';
 };
 
 export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, showAllLink = true, onDelete }) {

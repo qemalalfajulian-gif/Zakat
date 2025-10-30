@@ -27,24 +27,16 @@ export default function EditTransactionPage() {
   const { data: transaction, isLoading: isDocLoading } = useDoc<Transaction>(docRef);
 
   const [zakatType, setZakatType] = useState<'fitrah' | 'maal'>('maal');
+  const [transactionType, setTransactionType] = useState<'Penerimaan' | 'Penyaluran'>('Penerimaan');
   const [amount, setAmount] = useState('');
-  const [formData, setFormData] = useState({
-      name: '',
-      phone: '',
-      email: '',
-      address: '',
-  });
+  const [name, setName] = useState('');
 
   useEffect(() => {
       if (transaction) {
           setZakatType(transaction.zakatType === 'fitrah' ? 'fitrah' : 'maal');
+          setTransactionType(transaction.type);
           setAmount(String(transaction.amount));
-          setFormData({
-              name: transaction.name,
-              phone: transaction.email || '',
-              email: transaction.email || '',
-              address: (transaction as any).address || '',
-          });
+          setName(transaction.name);
       }
   }, [transaction]);
 
@@ -64,11 +56,6 @@ export default function EditTransactionPage() {
     setAmount(rawValue);
   };
   
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const { name, value } = e.target;
-      setFormData(prev => ({...prev, [name]: value}));
-  }
-
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!firestore || !id) {
@@ -79,9 +66,9 @@ export default function EditTransactionPage() {
     const unformattedAmount = Number(amount.replace(/[^0-9]/g, ''));
 
     const transactionData = {
-        ...formData,
         amount: unformattedAmount,
         zakatType,
+        type: transactionType,
         category: zakatType === 'fitrah' ? 'Zakat Fitrah' : 'Zakat Maal',
     };
     
@@ -110,13 +97,9 @@ export default function EditTransactionPage() {
                     <Skeleton className="h-4 w-3/4" />
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <Skeleton className="h-14 w-full" />
-                        <Skeleton className="h-14 w-full" />
-                    </div>
                     <Skeleton className="h-14 w-full" />
                     <Skeleton className="h-14 w-full" />
-                    <Skeleton className="h-32 w-full" />
+                    <Skeleton className="h-14 w-full" />
                     <div className="flex justify-end gap-2">
                         <Skeleton className="h-10 w-24" />
                         <Skeleton className="h-10 w-28" />
@@ -149,27 +132,27 @@ export default function EditTransactionPage() {
       <Card>
         <CardHeader>
           <CardTitle className="font-headline">Formulir Edit Transaksi</CardTitle>
-          <CardDescription>Ubah detail di bawah ini untuk memperbarui data transaksi.</CardDescription>
+          <CardDescription>Ubah tipe, jenis, atau jumlah untuk transaksi atas nama <span className="font-bold text-primary">{name}</span>.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="name">Nama Muzakki (Pembayar Zakat)</Label>
-                <Input id="name" name="name" placeholder="Contoh: Abdullah" required value={formData.name} onChange={handleInputChange}/>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="phone">Nomor Telepon</Label>
-                <Input id="phone" name="phone" type="tel" placeholder="Contoh: 081234567890" value={formData.phone} onChange={handleInputChange}/>
-              </div>
-            </div>
-             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" name="email" type="email" placeholder="Contoh: muzakki@email.com" value={formData.email} onChange={handleInputChange}/>
-            </div>
-             <div className="space-y-2">
-              <Label htmlFor="address">Alamat</Label>
-              <Input id="address" name="address" placeholder="Contoh: Jl. Merdeka No. 10, Jakarta" value={formData.address} onChange={handleInputChange}/>
+            
+            <div className="space-y-4 rounded-lg border p-4">
+                <Label>Tipe Transaksi</Label>
+                <RadioGroup
+                    value={transactionType}
+                    className="flex flex-col gap-4 sm:flex-row"
+                    onValueChange={(value: 'Penerimaan' | 'Penyaluran') => setTransactionType(value)}
+                    >
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="Penerimaan" id="penerimaan" />
+                        <Label htmlFor="penerimaan" className="font-normal leading-tight">Penerimaan</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="Penyaluran" id="penyaluran" />
+                        <Label htmlFor="penyaluran" className="font-normal leading-tight">Penyaluran</Label>
+                    </div>
+                </RadioGroup>
             </div>
 
             <div className="space-y-4 rounded-lg border p-4">
