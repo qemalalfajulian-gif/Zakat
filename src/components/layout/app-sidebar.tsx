@@ -112,7 +112,7 @@ export function AppSidebar() {
       <SidebarFooter>
         <Separator className="my-2" />
         <div className="p-4">
-          <p className="text-xs text-muted-foreground">&copy; 2024 SIMZAKAT Digital</p>
+          <p className="text-xs text-muted-foreground">&copy; {new Date().getFullYear()} SIMZAKAT Digital</p>
         </div>
       </SidebarFooter>
     </Sidebar>
