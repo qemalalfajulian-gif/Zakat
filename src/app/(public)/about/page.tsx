@@ -9,6 +9,7 @@ import { doc } from 'firebase/firestore';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { imageSlots } from '@/lib/image-config';
+import { LoadingScreen } from "@/components/ui/loading-screen";
 
 // Helper to get a specific image URL
 const usePublicImage = (imageId: string) => {
@@ -69,6 +70,10 @@ export default function AboutPage() {
   
   const content = contentData || defaultContent;
   const isLoading = isImageLoading || isContentLoading;
+  
+  if (isLoading) {
+    return <LoadingScreen />;
+  }
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -80,33 +85,17 @@ export default function AboutPage() {
            </Button>
           <div className="mx-auto max-w-5xl">
             <div className="text-center mb-12">
-              {isLoading ? <Skeleton className="h-12 w-3/4 mx-auto" /> : <h1 className="text-4xl font-bold font-headline tracking-tighter sm:text-5xl">{content.mainTitle}</h1>}
-              {isLoading ? <Skeleton className="h-6 w-full max-w-3xl mx-auto mt-4" /> : <p className="mt-4 max-w-3xl mx-auto text-lg text-muted-foreground">{content.mainDescription}</p>}
+              <h1 className="text-4xl font-bold font-headline tracking-tighter sm:text-5xl">{content.mainTitle}</h1>
+              <p className="mt-4 max-w-3xl mx-auto text-lg text-muted-foreground">{content.mainDescription}</p>
             </div>
             
             <div className="grid md:grid-cols-2 gap-12 items-center">
               <div className="space-y-6 text-muted-foreground">
-                {isLoading ? (
-                    <div className="space-y-4">
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-3/4" />
-                        <br />
-                        <Skeleton className="h-6 w-1/2" />
-                        <Skeleton className="h-4 w-full" />
-                        <br />
-                        <Skeleton className="h-6 w-1/2" />
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-full" />
-                    </div>
-                ) : (
                     <div className="prose prose-lg dark:prose-invert max-w-none text-muted-foreground">
                        <SimpleMarkdown text={content.visionMissionText} />
                     </div>
-                )}
               </div>
               <div className="aspect-w-4 aspect-h-3 rounded-xl overflow-hidden shadow-xl">
-                 {isLoading ? <Skeleton className='h-full w-full' /> : (
                     <Image
                         src={imageUrl}
                         alt="Team collaboration"
@@ -115,22 +104,15 @@ export default function AboutPage() {
                         className="object-cover"
                         data-ai-hint="team discussion"
                     />
-                 )}
               </div>
             </div>
              <div className="mt-24">
               <div className="text-center mb-12">
-                 {isLoading ? <Skeleton className="h-10 w-1/2 mx-auto" /> : <h2 className="text-3xl font-bold font-headline tracking-tighter sm:text-4xl">{content.valuesTitle}</h2>}
-                 {isLoading ? <Skeleton className="h-6 w-full max-w-2xl mx-auto mt-4" /> : <p className="mt-4 max-w-2xl mx-auto text-lg text-muted-foreground">{content.valuesDescription}</p>}
+                 <h2 className="text-3xl font-bold font-headline tracking-tighter sm:text-4xl">{content.valuesTitle}</h2>
+                 <p className="mt-4 max-w-2xl mx-auto text-lg text-muted-foreground">{content.valuesDescription}</p>
               </div>
               <div className="mx-auto grid max-w-5xl gap-8 sm:grid-cols-2 lg:grid-cols-3">
-                {isLoading ? Array.from({length:5}).map((_,i) => (
-                    <div key={i} className="text-center p-6 border rounded-lg bg-card space-y-2">
-                        <Skeleton className="h-6 w-1/3 mx-auto" />
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-full" />
-                    </div>
-                )) : content.values.map((value, i) => (
+                {content.values.map((value, i) => (
                   <div key={i} className="text-center p-6 border rounded-lg bg-card transition-all hover:shadow-lg hover:-translate-y-1">
                     <h3 className="text-xl font-bold font-headline text-primary">{value.title}</h3>
                     <p className="mt-2 text-sm text-muted-foreground">{value.description}</p>
