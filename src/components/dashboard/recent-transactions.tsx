@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowRight, MoreHorizontal, Pencil, Trash2, Loader2, CheckCircle, RefreshCw } from 'lucide-react';
+import { ArrowRight, MoreHorizontal, Pencil, Trash2, Loader2, CheckCircle, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { collection, getDocs, Timestamp, query, where, orderBy, limit as firestoreLimit, doc, Query } from 'firebase/firestore';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -234,6 +234,14 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
                                             >
                                                 <RefreshCw className="mr-2 h-4 w-4 text-blue-500"/>
                                                 Tandai sebagai Memproses
+                                            </Button>
+                                            <Button 
+                                                variant="outline"
+                                                className="w-full justify-start"
+                                                onClick={() => handleStatusChange(transaction.id!, 'pending')}
+                                            >
+                                                <AlertTriangle className="mr-2 h-4 w-4 text-yellow-500"/>
+                                                Tandai sebagai Tertunda
                                             </Button>
                                         </div>
                                         <AlertDialogFooter>
