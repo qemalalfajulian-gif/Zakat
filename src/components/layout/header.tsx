@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth, useUser } from '@/firebase';
 import { signOut } from 'firebase/auth';
+import { LoadingScreen } from '../ui/loading-screen';
 
 const breadcrumbMap: { [key: string]: string } = {
   '/dashboard': 'Dashboard',
@@ -33,8 +35,15 @@ export function Header() {
   const pathname = usePathname();
   const pageTitle = breadcrumbMap[pathname] || 'SIMZAKAT';
   const auth = useAuth();
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const router = useRouter();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/admin-login');
+    }
+  }, [user, isUserLoading, router]);
+
 
   const handleLogout = async () => {
     if (auth) {
@@ -46,6 +55,10 @@ export function Header() {
   const getInitials = (name?: string | null) => {
     if (!name) return user?.email?.charAt(0).toUpperCase() || '?';
     return name.split(' ').map(n => n[0]).join('').toUpperCase();
+  }
+
+  if (isUserLoading || !user) {
+    return <LoadingScreen />
   }
 
   return (
