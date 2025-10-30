@@ -31,9 +31,9 @@ export function QuickActions() {
           </Link>
         </Button>
         <Button asChild variant="outline" size="lg" className="h-auto py-4 flex flex-col gap-2 transition-transform hover:scale-105">
-          <Link href="/content-editor">
-            <FileEdit className="h-8 w-8 text-accent" />
-            <span className="text-sm font-semibold text-center">Editor Konten</span>
+          <Link href="/images">
+            <Image className="h-8 w-8 text-accent" />
+            <span className="text-sm font-semibold text-center">Gambar Situs</span>
           </Link>
         </Button>
       </CardContent>
