@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LoadingScreen } from '@/components/ui/loading-screen';
+import { setAdminRole } from '@/lib/set-admin-role';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -56,7 +57,9 @@ export default function LoginPage() {
 
     try {
       await createUserWithEmailAndPassword(auth, email, password);
-      toast({ title: 'Pendaftaran Berhasil', description: 'Anda akan dialihkan ke dasbor.' });
+      // Automatically set admin role for the new user
+      await setAdminRole();
+      toast({ title: 'Pendaftaran Berhasil', description: 'Peran admin telah diberikan. Anda akan dialihkan ke dasbor.' });
       router.push('/dashboard');
     } catch (error: any) {
       handleAuthError(error, 'Pendaftaran');
@@ -96,7 +99,7 @@ export default function LoginPage() {
             <span className="font-headline text-2xl font-semibold">SIMZAKAT</span>
           </Link>
           <CardTitle className="font-headline text-2xl">Dasbor Admin</CardTitle>
-          <CardDescription>Login atau daftar untuk mengelola sistem.</CardDescription>
+          <CardDescription>Login atau daftar untuk mengelola sistem. Akun pertama yang didaftarkan akan menjadi admin.</CardDescription>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="login">

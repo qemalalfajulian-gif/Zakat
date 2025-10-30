@@ -6,63 +6,57 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { useFirestore } from '@/firebase';
 import { seedDatabase } from '@/lib/seed-data';
 import { useToast } from '@/hooks/use-toast';
-import { Database, Sparkles, CheckCircle } from 'lucide-react';
+import { Database, Sparkles, CheckCircle, RefreshCw } from 'lucide-react';
 import { StatsCards } from '@/components/dashboard/stats-cards';
 import { ZakatChart } from '@/components/dashboard/zakat-chart';
 import { RecentTransactions } from '@/components/dashboard/recent-transactions';
 import { AiReportGenerator } from '@/components/reports/ai-report-generator';
+import { Button } from '@/components/ui/button';
+import { clearCache } from '@/lib/client-db';
 
 
 export default function DashboardPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
-  const [isSeeding, setIsSeeding] = useState(true);
-  const [seedingMessage, setSeedingMessage] = useState('Memeriksa dan menyiapkan database...');
+  const [isSeeding, setIsSeeding] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
-  useEffect(() => {
-    let isMounted = true;
-    const autoSeed = async () => {
-      if (!firestore) return;
-
-      try {
-        await seedDatabase(firestore);
-        if (isMounted) {
-            setSeedingMessage('Data contoh berhasil dimuat. Aplikasi siap digunakan.');
-            toast({
-            title: 'Database Siap',
-            description: 'Data contoh telah berhasil ditambahkan ke database.',
-            });
-        }
-      } catch (e: any) {
-        if (isMounted) {
-            if (e.message.includes('already contains data')) {
-                setSeedingMessage('Database sudah terisi. Tidak ada tindakan yang diperlukan.');
-            } else {
-                setSeedingMessage(`Gagal menyiapkan database: ${e.message}`);
-                toast({
-                    variant: 'destructive',
-                    title: 'Gagal Menyiapkan Database',
-                    description: e.message || 'Terjadi kesalahan saat mengisi data contoh.',
-                });
-            }
-        }
-      } finally {
-        if (isMounted) {
-            setIsSeeding(false);
-        }
-      }
-    };
-
-    autoSeed();
-
-    return () => {
-        isMounted = false;
-    }
-  }, [firestore, toast]);
-  
   const handleDataChange = () => {
     setRefreshTrigger(prev => prev + 1);
+  }
+
+  const handleSeed = async () => {
+    if (!firestore) return;
+    setIsSeeding(true);
+
+    try {
+        const result = await seedDatabase(firestore);
+        if (result.seeded) {
+             toast({
+                title: 'Database Diperbarui',
+                description: `Berhasil menambahkan ${result.count} data contoh ke koleksi yang kosong.`,
+            });
+            // Clear cache for all relevant collections
+            clearCache('muzakkis');
+            clearCache('mustahiks');
+            clearCache('zakat_transactions');
+            // Trigger a refresh of components
+            handleDataChange();
+        } else {
+             toast({
+                title: 'Database Sudah Lengkap',
+                description: 'Tidak ada data contoh yang ditambahkan karena semua koleksi sudah terisi.',
+            });
+        }
+    } catch (e: any) {
+        toast({
+            variant: 'destructive',
+            title: 'Gagal Menyiapkan Database',
+            description: e.message || 'Terjadi kesalahan saat mengisi data contoh.',
+        });
+    } finally {
+        setIsSeeding(false);
+    }
   }
 
   return (
@@ -72,21 +66,17 @@ export default function DashboardPage() {
         <CardHeader>
           <CardTitle className="font-headline flex items-center gap-2">
             <Sparkles className="h-6 w-6 text-primary" />
-            Status Database
+            Manajemen Data Contoh
           </CardTitle>
           <CardDescription>
-            Proses pengisian data contoh (muzakki, mustahik, dan transaksi) berjalan otomatis saat aplikasi pertama kali dimuat.
+            Gunakan tombol di bawah untuk mengisi database dengan data contoh (muzakki, mustahik, transaksi) jika koleksi kosong. Jika Anda ingin memulai dari awal, hapus semua data di halaman Pengaturan terlebih dahulu.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center gap-3">
-              {isSeeding ? (
-                <Database className="h-5 w-5 text-primary animate-pulse" />
-              ) : (
-                <CheckCircle className="h-5 w-5 text-green-600" />
-              )}
-              <p className="text-sm text-muted-foreground font-medium">{seedingMessage}</p>
-          </div>
+          <Button onClick={handleSeed} disabled={isSeeding}>
+            <RefreshCw className={`mr-2 h-4 w-4 ${isSeeding ? 'animate-spin' : ''}`} />
+            {isSeeding ? 'Memproses...' : 'Isi Ulang Data Contoh'}
+          </Button>
         </CardContent>
       </Card>
       
