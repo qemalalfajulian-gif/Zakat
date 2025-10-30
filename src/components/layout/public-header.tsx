@@ -14,6 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useLoading } from '@/context/loading-provider';
 
 const mainMenuItems = [
   { href: '/', label: 'Beranda' },
@@ -34,21 +35,30 @@ export function PublicHeader() {
   const router = useRouter();
   const isMobile = useIsMobile();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { showLoading } = useLoading();
 
   const handleTunaikanClick = () => {
+    showLoading();
     router.push('/login?type=maal&amount=2500000');
   }
 
   const handleMobileLinkClick = (href: string) => {
+    showLoading();
     router.push(href);
     setIsMobileMenuOpen(false);
   }
+
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    e.preventDefault();
+    showLoading();
+    router.push(href);
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center">
         <div className="mr-4 flex">
-          <Link href="/" className="mr-6 flex items-center space-x-2">
+          <Link href="/" className="mr-6 flex items-center space-x-2" onClick={(e) => handleLinkClick(e, '/')}>
             <Building2 className="h-6 w-6 text-primary" />
             <span className="font-bold font-headline text-lg">SIMZAKAT</span>
           </Link>
@@ -57,6 +67,7 @@ export function PublicHeader() {
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={(e) => handleLinkClick(e, item.href)}
                 className={`transition-colors hover:text-foreground/80 ${
                   pathname === item.href ? 'text-foreground' : 'text-foreground/60'
                 }`}
@@ -74,7 +85,7 @@ export function PublicHeader() {
               <DropdownMenuContent>
                 {exploreMenuItems.map((item) => (
                     <DropdownMenuItem key={item.href} asChild>
-                        <Link href={item.href}>{item.label}</Link>
+                        <Link href={item.href} onClick={(e) => handleLinkClick(e, item.href)}>{item.label}</Link>
                     </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -96,7 +107,10 @@ export function PublicHeader() {
             <SheetContent side="left">
                <div className="flex flex-col h-full">
                 <div className="flex items-center justify-between p-4 border-b">
-                   <Link href="/" className="flex items-center space-x-2" onClick={() => setIsMobileMenuOpen(false)}>
+                   <Link href="/" className="flex items-center space-x-2" onClick={() => {
+                     showLoading();
+                     setIsMobileMenuOpen(false);
+                   }}>
                       <Building2 className="h-6 w-6 text-primary" />
                       <span className="font-bold font-headline text-lg">SIMZAKAT</span>
                     </Link>

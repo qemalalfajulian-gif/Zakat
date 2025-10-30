@@ -22,6 +22,7 @@ import Image from 'next/image';
 import { Skeleton } from '@/components/ui/skeleton';
 import { imageSlots } from '@/lib/image-config';
 import { getDefaultContent } from '@/lib/content-config';
+import { useLoading } from '@/context/loading-provider';
 
 // Helper to get content data
 const usePublicContent = (pageId: string) => {
@@ -58,6 +59,7 @@ export default function PublicHomePage() {
   const [maalAmount, setMaalAmount] = useState('2500000');
   const [fitrahAmount, setFitrahAmount] = useState('45000');
   const router = useRouter();
+  const { showLoading } = useLoading();
 
   const { imageUrl: heroImageUrl, isLoading: isHeroLoading } = usePublicImage('home-hero');
   const { content, isLoading: isContentLoading } = usePublicContent('home');
@@ -83,6 +85,7 @@ export default function PublicHomePage() {
   
   const handleTunaikanClick = (type: 'maal' | 'fitrah') => {
     const amount = type === 'maal' ? maalAmount : fitrahAmount;
+    showLoading();
     router.push(`/login?type=${type}&amount=${amount}`);
   }
 
@@ -326,7 +329,7 @@ export default function PublicHomePage() {
                                 </div>
                             </CardHeader>
                             <CardContent className="mt-auto">
-                                <Button variant="link" asChild className="p-0 h-auto">
+                                <Button variant="link" asChild className="p-0 h-auto" onClick={showLoading}>
                                     <Link href={item.href}>
                                         Selengkapnya <ArrowRight className="ml-1 h-4 w-4" />
                                     </Link>
@@ -396,12 +399,14 @@ export default function PublicHomePage() {
             <Link
               href="#"
               className="text-xs hover:underline underline-offset-4"
+              onClick={showLoading}
             >
               Syarat & Ketentuan
             </Link>
             <Link
               href="#"
               className="text-xs hover:underline underline-offset-4"
+              onClick={showLoading}
             >
               Kebijakan Privasi
             </Link>

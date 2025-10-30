@@ -2,6 +2,10 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase';
+import { LoadingProvider } from '@/context/loading-provider';
+import { RouteChangeListener } from '@/components/route-change-listener';
+import { Suspense } from 'react';
+
 
 export const metadata: Metadata = {
   title: 'SIMZAKAT Digital',
@@ -25,7 +29,12 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <FirebaseClientProvider>
-          {children}
+            <LoadingProvider>
+              <Suspense>
+                <RouteChangeListener />
+              </Suspense>
+              {children}
+            </LoadingProvider>
         </FirebaseClientProvider>
         <Toaster />
       </body>
