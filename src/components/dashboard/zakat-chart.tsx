@@ -18,15 +18,17 @@ import { collection, getDocs, Timestamp, query } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LoadingScreen } from '../ui/loading-screen';
+import { getCachedData } from '@/lib/client-db';
+
 
 const chartConfig = {
   'Zakat Maal': {
     label: 'Zakat Maal',
-    color: 'hsl(var(--chart-1))',
+    color: 'hsl(158 79% 43%)',
   },
   'Zakat Fitrah': {
     label: 'Zakat Fitrah',
-    color: 'hsl(var(--chart-2))',
+    color: 'hsl(45 93% 55%)',
   },
 } satisfies ChartConfig;
 
@@ -59,9 +61,7 @@ export function ZakatChart() {
             let totalFitrah = 0;
 
             try {
-                const transactionsCollection = collection(firestore, 'zakat_transactions');
-                const snapshot = await getDocs(query(transactionsCollection));
-                const transactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Transaction[];
+                const transactions = await getCachedData(firestore, 'zakat_transactions') as Transaction[];
 
                 transactions.forEach(t => {
                     if (t.transactionDate && t.type === 'Penerimaan') {
@@ -133,7 +133,7 @@ export function ZakatChart() {
                     <YAxis tickFormatter={(value) => formatCurrency(Number(value))} />
                     <ChartTooltip
                         cursor={false}
-                        content={<ChartTooltipContent indicator="dot" />}
+                        content={<ChartTooltipContent hideIndicator />}
                     />
                     <ChartLegend content={<ChartLegendContent />} />
                     <Line dataKey="Zakat Maal" type="monotone" stroke={chartConfig['Zakat Maal'].color} strokeWidth={2} dot={false} />
@@ -148,7 +148,7 @@ export function ZakatChart() {
                     <YAxis tickFormatter={(value) => formatCurrency(Number(value))} />
                     <ChartTooltip
                         cursor={false}
-                        content={<ChartTooltipContent indicator="dot" />}
+                        content={<ChartTooltipContent hideIndicator />}
                     />
                     <ChartLegend content={<ChartLegendContent />} />
                     <Area dataKey="Zakat Maal" type="natural" fill={chartConfig['Zakat Maal'].color} fillOpacity={0.4} stroke={chartConfig['Zakat Maal'].color} stackId="a" />
@@ -189,7 +189,7 @@ export function ZakatChart() {
                     <YAxis tickFormatter={(value) => formatCurrency(Number(value))} />
                     <ChartTooltip
                         cursor={false}
-                        content={<ChartTooltipContent indicator="dot" />}
+                        content={<ChartTooltipContent hideIndicator />}
                     />
                     <ChartLegend content={<ChartLegendContent />} />
                     <Bar dataKey="Zakat Maal" fill={chartConfig['Zakat Maal'].color} radius={4} />
@@ -220,7 +220,7 @@ export function ZakatChart() {
       </CardHeader>
       <CardContent>
           {isLoading ? (
-             <div className="flex items-center justify-center min-h-[300px] w-full">
+            <div className="flex items-center justify-center min-h-[300px] w-full">
                 <LoadingScreen />
             </div>
           ) : (
