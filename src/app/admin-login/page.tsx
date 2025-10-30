@@ -56,9 +56,9 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       // Automatically set admin role for the new user
-      await setAdminRole();
+      await setAdminRole(userCredential.user);
       toast({ title: 'Pendaftaran Berhasil', description: 'Peran admin telah diberikan. Anda akan dialihkan ke dasbor.' });
       router.push('/dashboard');
     } catch (error: any) {
