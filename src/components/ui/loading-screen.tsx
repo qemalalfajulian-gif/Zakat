@@ -1,6 +1,20 @@
+'use client';
+
+import { useState, useEffect } from 'react';
 import { Building2 } from 'lucide-react';
 
 export function LoadingScreen() {
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  // Render nothing on the server, and only render the loading screen on the client.
+  if (!isClient) {
+    return null;
+  }
+
   return (
     <div className="fixed inset-0 z-[9999] flex h-screen w-full flex-col items-center justify-center bg-background/80 backdrop-blur-sm">
       <div className="relative flex h-24 w-24 items-center justify-center">
