@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { getCachedData, clearCache } from '@/lib/client-db';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useRouter } from 'next/navigation';
+import { LoadingScreen } from '../ui/loading-screen';
 
 export type Transaction = {
   id?: string;
@@ -154,9 +155,8 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
       </CardHeader>
       <CardContent>
         {isLoading ? (
-             <div className="flex items-center justify-center h-24">
-                <Loader2 className="mr-2 h-6 w-6 animate-spin text-primary" />
-                <span>Memuat data transaksi...</span>
+             <div className="flex items-center justify-center h-48">
+                <LoadingScreen />
             </div>
         ) : error ? (
             <div className="text-destructive-foreground bg-destructive p-4 rounded-md text-sm">{error}</div>

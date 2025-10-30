@@ -14,6 +14,7 @@ import { doc, Timestamp } from 'firebase/firestore';
 import type { Transaction } from '@/components/dashboard/recent-transactions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { clearCache } from '@/lib/client-db';
+import { LoadingScreen } from '@/components/ui/loading-screen';
 
 export default function EditTransactionPage() {
   const router = useRouter();
@@ -86,26 +87,8 @@ export default function EditTransactionPage() {
 
   if (isDocLoading) {
       return (
-          <div className="space-y-4">
-            <div className="flex items-center gap-4">
-                <Skeleton className="h-10 w-10" />
-                <Skeleton className="h-7 w-64" />
-            </div>
-            <Card>
-                <CardHeader>
-                    <Skeleton className="h-8 w-1/2" />
-                    <Skeleton className="h-4 w-3/4" />
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <Skeleton className="h-14 w-full" />
-                    <Skeleton className="h-14 w-full" />
-                    <Skeleton className="h-14 w-full" />
-                    <div className="flex justify-end gap-2">
-                        <Skeleton className="h-10 w-24" />
-                        <Skeleton className="h-10 w-28" />
-                    </div>
-                </CardContent>
-            </Card>
+          <div className="h-[calc(100vh-10rem)] w-full">
+            <LoadingScreen />
           </div>
       )
   }

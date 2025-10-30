@@ -6,6 +6,7 @@ import { Users, HeartHandshake, ArrowDown, ArrowUp, Loader2 } from 'lucide-react
 import { useFirestore } from '@/firebase';
 import { collection, getDocs, query, where,getCountFromServer } from 'firebase/firestore';
 import { getCachedData } from '@/lib/client-db';
+import { LoadingScreen } from '../ui/loading-screen';
 
 export function StatsCards() {
   const firestore = useFirestore();
@@ -71,7 +72,16 @@ export function StatsCards() {
       <CardContent>
         {isLoading ? (
              <div className="h-10 flex items-center">
-                 <Loader2 className="h-5 w-5 animate-spin"/>
+                <div className="relative flex h-10 w-10 items-center justify-center">
+                  <div
+                    className="absolute h-full w-full rounded-full bg-primary/20"
+                    style={{ animation: 'pulse-fade 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}
+                  />
+                  <div
+                    className="absolute h-full w-full rounded-full bg-primary/20"
+                    style={{ animation: 'pulse-fade 2s cubic-bezier(0.4, 0, 0.6, 1) infinite', animationDelay: '1s' }}
+                  />
+                </div>
              </div>
         ) : (
             <>

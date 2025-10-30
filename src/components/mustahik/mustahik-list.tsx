@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Card, CardDescription, CardTitle } from '../ui/card';
 import { getCachedData, clearCache } from '@/lib/client-db';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { LoadingScreen } from '../ui/loading-screen';
 
 interface MustahikListProps {
   onEdit: (mustahik: Mustahik) => void;
@@ -54,9 +55,8 @@ export function MustahikList({ onEdit, onDataChange }: MustahikListProps) {
   
   if (isLoading) {
     return (
-        <div className="flex items-center justify-center h-24">
-            <Loader2 className="mr-2 h-6 w-6 animate-spin text-primary" />
-            <span>Memuat data mustahik...</span>
+        <div className="flex items-center justify-center h-48">
+            <LoadingScreen />
         </div>
     );
   }

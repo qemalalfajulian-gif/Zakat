@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Save } from 'lucide-react';
+import { LoadingScreen } from '@/components/ui/loading-screen';
 
 const defaultValues = [
     { title: 'Amanah', description: 'Menjaga setiap kepercayaan yang diberikan dengan integritas dan tanggung jawab penuh.' },
@@ -82,14 +83,8 @@ export default function AboutEditorPage() {
 
   if (isLoading) {
       return (
-          <div className="space-y-6">
-              <Skeleton className="w-1/2 h-8" />
-              <Skeleton className="w-3/4 h-6" />
-              <div className="space-y-4">
-                <Skeleton className="w-full h-24" />
-                <Skeleton className="w-full h-40" />
-                <Skeleton className="w-full h-64" />
-              </div>
+          <div className="h-[calc(100vh-10rem)] w-full">
+            <LoadingScreen />
           </div>
       )
   }

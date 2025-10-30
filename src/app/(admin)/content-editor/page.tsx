@@ -15,6 +15,7 @@ import { Save, FileEdit } from 'lucide-react';
 import { contentConfig, getDefaultContent } from '@/lib/content-config';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { LoadingScreen } from '@/components/ui/loading-screen';
 
 
 const pageId = 'home'; // For now, we only edit the 'home' page
@@ -77,14 +78,8 @@ export default function ContentEditorPage() {
 
   if (isLoading || !pageConfig) {
       return (
-          <div className="space-y-6">
-              <Skeleton className="w-1/2 h-8" />
-              <Skeleton className="w-3/4 h-6" />
-              <div className="space-y-4">
-                <Skeleton className="w-full h-24" />
-                <Skeleton className="w-full h-40" />
-                <Skeleton className="w-full h-64" />
-              </div>
+          <div className="h-[calc(100vh-10rem)] w-full">
+            <LoadingScreen />
           </div>
       )
   }

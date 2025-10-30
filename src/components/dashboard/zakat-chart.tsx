@@ -17,6 +17,7 @@ import { useFirestore } from '@/firebase';
 import { collection, getDocs, Timestamp, query } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { LoadingScreen } from '../ui/loading-screen';
 
 const chartConfig = {
   'Zakat Maal': {
@@ -130,7 +131,10 @@ export function ZakatChart() {
                     <CartesianGrid vertical={false} />
                     <XAxis dataKey="date" tickLine={false} tickMargin={10} axisLine={false} tickFormatter={(value) => value.slice(0, 3)} />
                     <YAxis tickFormatter={(value) => formatCurrency(Number(value))} />
-                    <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
+                    <ChartTooltip
+                        cursor={false}
+                        content={<ChartTooltipContent indicator="dot" />}
+                    />
                     <ChartLegend content={<ChartLegendContent />} />
                     <Line dataKey="Zakat Maal" type="monotone" stroke={chartConfig['Zakat Maal'].color} strokeWidth={2} dot={false} />
                     <Line dataKey="Zakat Fitrah" type="monotone" stroke={chartConfig['Zakat Fitrah'].color} strokeWidth={2} dot={false} />
@@ -142,7 +146,10 @@ export function ZakatChart() {
                     <CartesianGrid vertical={false} />
                     <XAxis dataKey="date" tickLine={false} tickMargin={10} axisLine={false} tickFormatter={(value) => value.slice(0, 3)} />
                     <YAxis tickFormatter={(value) => formatCurrency(Number(value))} />
-                    <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
+                    <ChartTooltip
+                        cursor={false}
+                        content={<ChartTooltipContent indicator="dot" />}
+                    />
                     <ChartLegend content={<ChartLegendContent />} />
                     <Area dataKey="Zakat Maal" type="natural" fill={chartConfig['Zakat Maal'].color} fillOpacity={0.4} stroke={chartConfig['Zakat Maal'].color} stackId="a" />
                     <Area dataKey="Zakat Fitrah" type="natural" fill={chartConfig['Zakat Fitrah'].color} fillOpacity={0.4} stroke={chartConfig['Zakat Fitrah'].color} stackId="a" />
@@ -151,7 +158,10 @@ export function ZakatChart() {
         case 'pie':
              return (
                 <PieChart>
-                    <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel />} />
+                    <ChartTooltip
+                        cursor={false}
+                        content={<ChartTooltipContent hideLabel />}
+                    />
                     <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={120} labelLine={false} label={({ cx, cy, midAngle, innerRadius, outerRadius, percent, index }) => {
                         const RADIAN = Math.PI / 180;
                         const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
@@ -177,7 +187,10 @@ export function ZakatChart() {
                     <CartesianGrid vertical={false} />
                     <XAxis dataKey="date" tickLine={false} tickMargin={10} axisLine={false} tickFormatter={(value) => value.slice(0, 3)} />
                     <YAxis tickFormatter={(value) => formatCurrency(Number(value))} />
-                    <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
+                    <ChartTooltip
+                        cursor={false}
+                        content={<ChartTooltipContent indicator="dot" />}
+                    />
                     <ChartLegend content={<ChartLegendContent />} />
                     <Bar dataKey="Zakat Maal" fill={chartConfig['Zakat Maal'].color} radius={4} />
                     <Bar dataKey="Zakat Fitrah" fill={chartConfig['Zakat Fitrah'].color} radius={4} />
@@ -208,8 +221,7 @@ export function ZakatChart() {
       <CardContent>
           {isLoading ? (
              <div className="flex items-center justify-center min-h-[300px] w-full">
-                <Loader2 className="mr-2 h-6 w-6 animate-spin text-primary" />
-                <span>Memuat data grafik...</span>
+                <LoadingScreen />
             </div>
           ) : (
              <ChartContainer config={chartConfig} className="min-h-[300px] w-full">
