@@ -13,7 +13,9 @@ import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LoadingScreen } from '@/components/ui/loading-screen';
-import { setAdminRole } from '@/lib/set-admin-role';
+import { doc, setDoc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -21,6 +23,7 @@ export default function LoginPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
@@ -45,6 +48,18 @@ export default function LoginPage() {
         setIsLoading(false);
     }
   };
+  
+  const setAdminRole = async (user: any) => {
+    if (!firestore) throw new Error("Firestore not initialized");
+    const adminRoleRef = doc(firestore, 'roles_admin', user.uid);
+    await setDoc(adminRoleRef, {
+        email: user.email,
+        role: 'admin',
+        assignedAt: new Date().toISOString(),
+        id: user.uid,
+    });
+  }
+
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
