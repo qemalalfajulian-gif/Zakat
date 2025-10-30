@@ -11,6 +11,7 @@ import { useAuth, useUser, signInWithEmailAndPassword, createUserWithEmailAndPas
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { LoadingScreen } from '@/components/ui/loading-screen';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -82,13 +83,7 @@ export default function LoginPage() {
   }
   
   if (isUserLoading || user) {
-    return (
-        <div className="flex h-screen items-center justify-center">
-            <div className="text-center">
-                <p>Loading...</p>
-            </div>
-        </div>
-    );
+    return <LoadingScreen />;
   }
 
   return (

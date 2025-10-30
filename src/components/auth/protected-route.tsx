@@ -3,6 +3,7 @@
 import { useUser } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect } from 'react';
+import { LoadingScreen } from '@/components/ui/loading-screen';
 
 const protectedRoutes = [
     '/dashboard',
@@ -35,13 +36,7 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   // While loading, if on a protected route, show a loading screen.
   // This prevents child components from rendering and making premature Firestore calls.
   if (isUserLoading && isProtected) {
-    return (
-        <div className="flex h-screen items-center justify-center">
-            <div className="text-center">
-                <p>Loading...</p>
-            </div>
-        </div>
-    );
+    return <LoadingScreen />;
   }
 
   // If not loading and no user on a protected route, render nothing (or a loader)

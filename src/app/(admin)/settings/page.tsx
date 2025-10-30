@@ -13,6 +13,7 @@ import { Upload, Trash2, AlertTriangle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { deleteAllData } from '@/lib/delete-all-data';
+import { LoadingScreen } from '@/components/ui/loading-screen';
 
 
 export default function SettingsPage() {
@@ -100,11 +101,7 @@ export default function SettingsPage() {
 
 
   if (isUserLoading) {
-    return (
-      <div className="flex items-center justify-center">
-        <p>Loading...</p>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   return (
