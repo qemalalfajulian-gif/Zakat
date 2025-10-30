@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect } from 'react';
@@ -33,6 +34,7 @@ const breadcrumbMap: { [key: string]: string | ((pathname: string) => string) } 
   '/settings': 'Pengaturan',
   '/images': 'Gambar Situs',
   '/about-editor': 'Editor Tentang Kami',
+  '/content-editor': 'Editor Konten Publik',
 };
 
 const getPageTitle = (pathname: string) => {

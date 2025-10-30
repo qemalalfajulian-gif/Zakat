@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -33,12 +34,16 @@ const menuItems = [
   { href: '/muzakki', label: 'Muzakki', icon: Users },
   { href: '/mustahik', label: 'Mustahik', icon: HeartHandshake },
   { href: '/reports', label: 'Laporan', icon: FileText },
-  { href: '/about-editor', label: 'Editor \'Tentang Kami\'', icon: FileEdit },
 ];
+
+const editorItems = [
+    { href: '/about-editor', label: 'Editor \'Tentang Kami\'', icon: FileEdit },
+    { href: '/content-editor', label: 'Editor Konten', icon: FileEdit },
+    { href: '/images', label: 'Gambar Situs', icon: ImageIcon },
+]
 
 const settingsItems = [
     { href: '/settings', label: 'Pengaturan', icon: Settings },
-    { href: '/images', label: 'Gambar Situs', icon: ImageIcon },
 ]
 
 export function AppSidebar() {
@@ -46,7 +51,7 @@ export function AppSidebar() {
 
   const isActive = (href: string) => {
     // Handle special case for nested routes
-    if (href === '/transactions' || href === '/settings' || href === '/images' || href === '/about-editor') {
+    if (href === '/transactions' || href.includes('-editor')) {
         return pathname.startsWith(href);
     }
     return pathname === href;
@@ -61,6 +66,7 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
       <SidebarContent>
+        <p className="px-4 py-2 text-xs font-semibold text-muted-foreground">MENU UTAMA</p>
         <SidebarMenu>
           {menuItems.map((item) => (
             <SidebarMenuItem key={item.href}>
@@ -73,7 +79,24 @@ export function AppSidebar() {
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
+        
         <Separator className="my-4" />
+        <p className="px-4 py-2 text-xs font-semibold text-muted-foreground">KONTEN SITUS</p>
+         <SidebarMenu>
+          {editorItems.map((item) => (
+            <SidebarMenuItem key={item.href}>
+              <SidebarMenuButton asChild isActive={isActive(item.href)} tooltip={item.label}>
+                <Link href={item.href}>
+                  <item.icon />
+                  <span>{item.label}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+
+        <Separator className="my-4" />
+        <p className="px-4 py-2 text-xs font-semibold text-muted-foreground">SISTEM</p>
          <SidebarMenu>
           {settingsItems.map((item) => (
             <SidebarMenuItem key={item.href}>

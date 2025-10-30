@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { doc } from 'firebase/firestore';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,29 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Skeleton } from '@/components/ui/skeleton';
 import { imageSlots } from '@/lib/image-config';
+import { getDefaultContent } from '@/lib/content-config';
+
+// Helper to get content data
+const usePublicContent = (pageId: string) => {
+  const firestore = useFirestore();
+  const docRef = useMemoFirebase(() => firestore ? doc(firestore, 'site_settings', `content_${pageId}`) : null, [firestore, pageId]);
+  const { data, isLoading } = useDoc<any>(docRef);
+  const defaultContent = getDefaultContent(pageId);
+  
+  const content = useMemo(() => {
+    if (!data) return defaultContent;
+    // Deep merge to ensure all keys from default are present
+    const mergedContent = { ...defaultContent };
+    for (const sectionId in defaultContent) {
+        if (data[sectionId]) {
+            mergedContent[sectionId] = { ...defaultContent[sectionId], ...data[sectionId] };
+        }
+    }
+    return mergedContent;
+  }, [data, defaultContent]);
+
+  return { content, isLoading };
+};
 
 // Helper function to get image URL
 const usePublicImage = (imageId: string) => {
@@ -36,6 +60,9 @@ export default function PublicHomePage() {
   const router = useRouter();
 
   const { imageUrl: heroImageUrl, isLoading: isHeroLoading } = usePublicImage('home-hero');
+  const { content, isLoading: isContentLoading } = usePublicContent('home');
+
+  const isLoading = isHeroLoading || isContentLoading;
 
   const formatCurrency = (value: string | number) => {
     const num = Number(String(value).replace(/[^0-9]/g, ''));
@@ -155,7 +182,7 @@ export default function PublicHomePage() {
         <div className="flex flex-col min-h-screen">
           <section className="relative w-full py-20 md:py-32 lg:py-40">
               <div className="absolute inset-0 -z-10">
-                {isHeroLoading ? <Skeleton className='h-full w-full' /> : (
+                {isLoading ? <Skeleton className='h-full w-full' /> : (
                     <Image
                         src={heroImageUrl}
                         alt="Happy child"
@@ -171,14 +198,16 @@ export default function PublicHomePage() {
               <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
                 <div className="flex flex-col justify-center space-y-4">
                   <div className="space-y-2">
-                    <h1 className="text-3xl font-bold font-headline tracking-tighter sm:text-4xl md:text-5xl xl:text-6xl/none">
-                      Sucikan Harta, Tumbuhkan Berkah
-                    </h1>
-                    <p className="max-w-[600px] text-muted-foreground md:text-xl">
-                      Tunaikan zakat Anda dengan mudah, cepat, dan amanah.
-                      Salurkan kebaikan Anda kepada mereka yang membutuhkan
-                      melalui SIMZAKAT.
-                    </p>
+                    {isLoading ? <Skeleton className='h-12 w-full max-w-xl' /> : (
+                      <h1 className="text-3xl font-bold font-headline tracking-tighter sm:text-4xl md:text-5xl xl:text-6xl/none">
+                        {content.hero.mainTitle}
+                      </h1>
+                    )}
+                     {isLoading ? <Skeleton className='h-6 w-full max-w-lg mt-2' /> : (
+                      <p className="max-w-[600px] text-muted-foreground md:text-xl">
+                        {content.hero.mainDescription}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <Card className="w-full max-w-md shadow-2xl place-self-center lg:place-self-end bg-background/80 backdrop-blur-sm">
@@ -239,13 +268,8 @@ export default function PublicHomePage() {
             <div className="container px-4 md:px-6">
               <div className="flex flex-col items-center justify-center space-y-4 text-center">
                 <div className="space-y-2">
-                  <h2 className="text-3xl font-bold font-headline tracking-tighter sm:text-4xl">
-                    Mengapa Berzakat Melalui SIMZAKAT?
-                  </h2>
-                  <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-                    Kami memastikan setiap donasi yang Anda berikan dikelola
-                    secara profesional dan disalurkan kepada yang berhak.
-                  </p>
+                   {isLoading ? <Skeleton className='h-10 w-3/4 mx-auto' /> : <h2 className="text-3xl font-bold font-headline tracking-tighter sm:text-4xl">{content['why-us'].title}</h2>}
+                   {isLoading ? <Skeleton className='h-6 w-full max-w-3xl mx-auto mt-2' /> : <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">{content['why-us'].description}</p>}
                 </div>
               </div>
               <div className="mx-auto grid max-w-5xl items-start gap-8 sm:grid-cols-2 md:gap-12 lg:grid-cols-3 lg:max-w-none mt-12">
@@ -253,37 +277,31 @@ export default function PublicHomePage() {
                   <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
                     <ShieldCheck className="h-8 w-8 text-primary" />
                   </div>
-                  <h3 className="text-lg font-bold font-headline">
-                    Amanah & Terpercaya
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    Dikelola oleh lembaga yang berkompeten untuk memastikan zakat
-                    Anda sampai kepada yang membutuhkan.
-                  </p>
+                  {isLoading ? <Skeleton className='h-6 w-1/2 mx-auto' /> : <h3 className="text-lg font-bold font-headline">{content['why-us'].point1Title}</h3>}
+                  {isLoading ? <>
+                    <Skeleton className='h-4 w-full mx-auto mt-1' />
+                    <Skeleton className='h-4 w-3/4 mx-auto' />
+                  </> : <p className="text-sm text-muted-foreground">{content['why-us'].point1Description}</p>}
                 </div>
                 <div className="grid gap-1 text-center">
                   <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
                     <Target className="h-8 w-8 text-primary" />
                   </div>
-                  <h3 className="text-lg font-bold font-headline">
-                    Tepat Sasaran
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    Penyaluran zakat dilakukan setelah verifikasi mendalam untuk
-                    memastikan mustahik yang tepat.
-                  </p>
+                   {isLoading ? <Skeleton className='h-6 w-1/2 mx-auto' /> : <h3 className="text-lg font-bold font-headline">{content['why-us'].point2Title}</h3>}
+                   {isLoading ? <>
+                    <Skeleton className='h-4 w-full mx-auto mt-1' />
+                    <Skeleton className='h-4 w-3/4 mx-auto' />
+                  </> : <p className="text-sm text-muted-foreground">{content['why-us'].point2Description}</p>}
                 </div>
                 <div className="grid gap-1 text-center">
                   <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
                     <HandHeart className="h-8 w-8 text-primary" />
                   </div>
-                  <h3 className="text-lg font-bold font-headline">
-                    Mudah & Cepat
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    Proses pembayaran zakat yang sederhana dan cepat, dapat
-                    dilakukan kapan saja dan di mana saja.
-                  </p>
+                   {isLoading ? <Skeleton className='h-6 w-1/2 mx-auto' /> : <h3 className="text-lg font-bold font-headline">{content['why-us'].point3Title}</h3>}
+                   {isLoading ? <>
+                    <Skeleton className='h-4 w-full mx-auto mt-1' />
+                    <Skeleton className='h-4 w-3/4 mx-auto' />
+                  </> : <p className="text-sm text-muted-foreground">{content['why-us'].point3Description}</p>}
                 </div>
               </div>
             </div>
@@ -293,12 +311,8 @@ export default function PublicHomePage() {
             <div className="container px-4 md:px-6">
                 <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
                     <div className="space-y-2">
-                        <h2 className="text-3xl font-bold font-headline tracking-tighter sm:text-4xl">
-                            Jelajahi SIMZAKAT Digital
-                        </h2>
-                        <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-                           Temukan bagaimana kami mengelola amanah Anda melalui pilar-pilar utama kami.
-                        </p>
+                        {isLoading ? <Skeleton className='h-10 w-3/4 mx-auto' /> : <h2 className="text-3xl font-bold font-headline tracking-tighter sm:text-4xl">{content.explore.title}</h2>}
+                        {isLoading ? <Skeleton className='h-6 w-full max-w-3xl mx-auto mt-2' /> : <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">{content.explore.description}</p>}
                     </div>
                 </div>
                 <div className="mx-auto grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -328,12 +342,8 @@ export default function PublicHomePage() {
             <div className="container px-4 md:px-6">
               <div className="flex flex-col items-center justify-center space-y-4 text-center">
                 <div className="space-y-2">
-                  <h2 className="text-3xl font-bold font-headline tracking-tighter sm:text-4xl">
-                    Program Penyaluran Kami
-                  </h2>
-                  <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-                    Dana zakat, infaq, dan sedekah yang Anda titipkan kami salurkan melalui program-program yang berdampak luas.
-                  </p>
+                  {isLoading ? <Skeleton className='h-10 w-3/4 mx-auto' /> : <h2 className="text-3xl font-bold font-headline tracking-tighter sm:text-4xl">{content.programs.title}</h2>}
+                  {isLoading ? <Skeleton className='h-6 w-full max-w-3xl mx-auto mt-2' /> : <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">{content.programs.description}</p>}
                 </div>
               </div>
               <div className="mx-auto grid max-w-5xl items-start gap-8 sm:grid-cols-2 md:gap-12 lg:grid-cols-3 lg:max-w-none mt-12">
@@ -342,33 +352,36 @@ export default function PublicHomePage() {
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/20">
                       <BookOpen className="h-6 w-6 text-accent" />
                     </div>
-                    <h3 className="text-lg font-bold font-headline">Bantuan Pendidikan</h3>
+                    {isLoading ? <Skeleton className='h-6 w-1/2' /> : <h3 className="text-lg font-bold font-headline">{content.programs.program1Title}</h3>}
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    Memberikan beasiswa, bantuan perlengkapan sekolah, dan program bimbingan untuk anak-anak dari keluarga kurang mampu.
-                  </p>
+                  {isLoading ? <>
+                    <Skeleton className='h-4 w-full mt-1' />
+                    <Skeleton className='h-4 w-3/4' />
+                  </> : <p className="text-sm text-muted-foreground">{content.programs.program1Description}</p>}
                 </div>
                 <div className="grid gap-2 p-6 rounded-lg border hover:bg-card hover:shadow-lg transition-all animate-in fade-in-0 zoom-in-95 duration-500" style={{ animationDelay: '100ms' }}>
                   <div className="flex items-center gap-4">
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/20">
                       <Stethoscope className="h-6 w-6 text-accent" />
                     </div>
-                    <h3 className="text-lg font-bold font-headline">Layanan Kesehatan</h3>
+                    {isLoading ? <Skeleton className='h-6 w-1/2' /> : <h3 className="text-lg font-bold font-headline">{content.programs.program2Title}</h3>}
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    Menyediakan akses pengobatan gratis, layanan ambulans, serta program kesehatan preventif bagi dhuafa.
-                  </p>
+                  {isLoading ? <>
+                    <Skeleton className='h-4 w-full mt-1' />
+                    <Skeleton className='h-4 w-3/4' />
+                  </> : <p className="text-sm text-muted-foreground">{content.programs.program2Description}</p>}
                 </div>
                 <div className="grid gap-2 p-6 rounded-lg border hover:bg-card hover:shadow-lg transition-all animate-in fade-in-0 zoom-in-95 duration-500" style={{ animationDelay: '200ms' }}>
                   <div className="flex items-center gap-4">
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/20">
                       <Briefcase className="h-6 w-6 text-accent" />
                     </div>
-                    <h3 className="text-lg font-bold font-headline">Pemberdayaan Ekonomi</h3>
+                    {isLoading ? <Skeleton className='h-6 w-1/2' /> : <h3 className="text-lg font-bold font-headline">{content.programs.program3Title}</h3>}
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    Bantuan modal usaha, pelatihan keterampilan, dan pendampingan untuk menciptakan kemandirian ekonomi bagi mustahik.
-                  </p>
+                  {isLoading ? <>
+                    <Skeleton className='h-4 w-full mt-1' />
+                    <Skeleton className='h-4 w-3/4' />
+                  </> : <p className="text-sm text-muted-foreground">{content.programs.program3Description}</p>}
                 </div>
               </div>
             </div>
