@@ -1,167 +1,145 @@
 /**
- * @fileoverview Firestore Security Rules for SIMZAKAT Application
- *
- * Core Philosophy:
- * This ruleset enforces a role-based access control model, with administrative privileges determined by membership in the `roles_admin` collection.
- * Users have ownership over their own profiles in the `users` collection. Data validation is minimized for rapid prototyping.
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a role-based access control model for the SIMZAKAT application.
  *
  * Data Structure:
- * - `/users/{userId}`: User profile information, accessible only by the user or an admin.
- * - `/roles_admin/{userId}`: Indicates admin privileges. The existence of a document grants admin rights to the user.
- * - `/muzakkis/{muzakkiId}`: Muzakki (Zakat payer) data, accessible only by admins.
- * - `/mustahiks/{mustahikId}`: Mustahik (Zakat recipient) data, accessible only by admins.
- * - `/zakat_transactions/{transactionId}`: Zakat transaction records, accessible only by admins.
- * - `/site_settings/{settingId}`: Global site settings, publicly readable but writable only by admins.
+ * - /users/{userId}: Stores user profiles. Access is restricted to the user themselves or an admin.
+ * - /roles_admin/{userId}: The existence of a document in this collection grants admin privileges to the user.
+ * - /muzakkis/{muzakkiId}: Stores Muzakki data. Access restricted to admins.
+ * - /mustahiks/{mustahikId}: Stores Mustahik data. Access restricted to admins.
+ * - /zakat_transactions/{transactionId}: Stores Zakat transaction records. Access restricted to admins.
+ * - /site_settings/{settingId}: Stores global site settings. Publicly readable, but only writable by admins.
  *
  * Key Security Decisions:
- * - Administrative privileges are granted by the existence of a document in the `roles_admin` collection.
- * - User listing is restricted to admins (or disabled).
- * - Data validation is relaxed to allow rapid iteration, focusing on authorization and relational integrity.
- *
- * Denormalization for Authorization:
- * - The `roles_admin` collection grants admin access.
- *
- * Structural Segregation:
- * - User profiles are stored in a dedicated `/users/{userId}` collection for private access.
- * - Public site settings are stored in `/site_settings/{settingId}` for public read access.
+ * - User listing is disabled for security reasons.
+ * - Admin privileges are granted by the presence of a document in the /roles_admin/{userId} collection.
+ * - Site settings are publicly readable to allow for flexible content updates.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Checks if the current user is signed in.
-     * @return {boolean} True if the user is signed in, false otherwise.
-     */
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    /**
-     * @description Checks if the user ID matches the authenticated user's ID.
-     * @param {string} userId The user ID to check.
-     * @return {boolean} True if the user ID matches the authenticated user's ID, false otherwise.
-     */
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    /**
-     * @description Checks if a user is an existing owner of a document.
-     *              Combines ownership check with existence check for update/delete operations.
-     * @param {string} userId The user ID to check.
-     * @return {boolean} True if the user is the owner and the document exists, false otherwise.
-     */
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
-
-    /**
-     * @description Checks if the current user is an admin.
-     * @return {boolean} True if the user is an admin, false otherwise.
-     */
-    function isAdmin() {
-      return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
-    }
-
-    /**
-     * @description Rules for user profiles.
+     * @description Allows users to read/write their own profile data.
      * @path /users/{userId}
-     * @allow (get, list): If the user is the owner or an admin.
-     * @allow (create): If the user ID in the path matches the authenticated user's ID.
-     * @allow (update, delete): If the user is the owner and the document exists.
-     * @deny (create): If the user ID in the path does not match the authenticated user's ID.
-     * @principle Enforces document ownership for writes and admin read access.
+     * @allow (create) request.auth.uid == userId
+     * @allow (get, update, delete) request.auth.uid == userId
+     * @deny (create) request.auth.uid != userId
+     * @deny (get, update, delete) request.auth.uid != userId
+     * @principle Enforces document ownership for writes.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId) || isAdmin();
-      allow list: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId) || isAdmin();
-      allow delete: if isExistingOwner(userId) || isAdmin();
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isOwner(userId) && resource != null;
     }
 
     /**
-     * @description Rules for admin roles. The existence of a document grants admin status.
+     * @description Grants admin privileges to a user by the existence of a document in this collection.
      * @path /roles_admin/{userId}
-     * @allow (get, list): If the user is an admin.
-     * @allow (create, update, delete): If the user is an admin.
-     * @deny (create, update, delete): If the user is not an admin.
-     * @principle Grants administrative privileges based on document existence.
      */
     match /roles_admin/{userId} {
-      allow get: if isAdmin();
-      allow list: if isAdmin();
-      allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+        function isAdmin() {
+          return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+        }
+
+        allow get: if isAdmin();
+        allow list: if false;
+
+        allow create: if isAdmin();
+        allow update: if false;
+        allow delete: if isAdmin() && resource != null;
     }
 
     /**
-     * @description Rules for Muzakki (Zakat payer) data.
+     * @description Restricts Muzakki access to admins only.
      * @path /muzakkis/{muzakkiId}
-     * @allow (get, list): If the user is an admin.
-     * @allow (create, update, delete): If the user is an admin.
-     * @deny (get, list, create, update, delete): If the user is not an admin.
-     * @principle Restricts access to Muzakki data to admins only.
+     * @allow (create) isAdmin()
+     * @allow (get, list, update, delete) isAdmin()
+     * @deny (create, get, list, update, delete) !isAdmin()
+     * @principle Limits access to sensitive data to authorized personnel.
      */
     match /muzakkis/{muzakkiId} {
+      function isAdmin() {
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      }
+
       allow get: if isAdmin();
       allow list: if isAdmin();
+
       allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
     }
 
     /**
-     * @description Rules for Mustahik (Zakat recipient) data.
+     * @description Restricts Mustahik access to admins only.
      * @path /mustahiks/{mustahikId}
-     * @allow (get, list): If the user is an admin.
-     * @allow (create, update, delete): If the user is an admin.
-     * @deny (get, list, create, update, delete): If the user is not an admin.
-     * @principle Restricts access to Mustahik data to admins only.
+     * @allow (create) isAdmin()
+     * @allow (get, list, update, delete) isAdmin()
+     * @deny (create, get, list, update, delete) !isAdmin()
+     * @principle Limits access to sensitive data to authorized personnel.
      */
     match /mustahiks/{mustahikId} {
+      function isAdmin() {
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      }
+
       allow get: if isAdmin();
       allow list: if isAdmin();
+
       allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
     }
 
     /**
-     * @description Rules for Zakat transaction records.
+     * @description Restricts ZakatTransaction access to admins only.
      * @path /zakat_transactions/{transactionId}
-     * @allow (get, list): If the user is an admin.
-     * @allow (create, update, delete): If the user is an admin.
-     * @deny (get, list, create, update, delete): If the user is not an admin.
-     * @principle Restricts access to Zakat transaction data to admins only.
+     * @allow (create) isAdmin()
+     * @allow (get, list, update, delete) isAdmin()
+     * @deny (create, get, list, update, delete) !isAdmin()
+     * @principle Limits access to sensitive data to authorized personnel.
      */
     match /zakat_transactions/{transactionId} {
+      function isAdmin() {
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      }
+
       allow get: if isAdmin();
       allow list: if isAdmin();
+
       allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
     }
 
     /**
-     * @description Rules for site settings. Publicly readable, but only writable by admins.
+     * @description Allows public read access to site settings, but restricts writes to admins only.
      * @path /site_settings/{settingId}
-     * @allow get: if true;
-     * @allow list: if true;
-     * @allow create: if isAdmin();
-     * @allow update: if isAdmin();
-     * @allow delete: if isAdmin();
-     * @deny (create, update, delete): If the user is not an admin.
-     * @principle Allows public read access but restricts write access to admins for site settings.
+     * @allow (get, list) true
+     * @allow (create, update, delete) isAdmin()
+     * @deny (create, update, delete) !isAdmin()
+     * @principle Allows flexible content updates while restricting modification to authorized personnel.
      */
     match /site_settings/{settingId} {
+      function isAdmin() {
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      }
+
       allow get: if true;
       allow list: if true;
+
       allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
     }
   }
 }
