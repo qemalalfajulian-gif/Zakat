@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LoadingScreen } from '@/components/ui/loading-screen';
-import { doc } from 'firebase/firestore';
+import { doc, serverTimestamp } from 'firebase/firestore';
 import { useFirestore, setDocumentNonBlocking } from '@/firebase';
 import type { User } from 'firebase/auth';
 
@@ -51,14 +51,20 @@ export default function LoginPage() {
   };
   
   const setAdminRole = (user: User) => {
-    if (!firestore) throw new Error("Firestore not initialized");
+    if (!firestore) {
+      console.error("Firestore not initialized. Cannot set admin role.");
+      throw new Error("Firestore not initialized");
+    }
+    console.log(`Setting admin role for user: ${user.uid}`);
     const adminRoleRef = doc(firestore, 'roles_admin', user.uid);
+    // This is a non-blocking call.
     setDocumentNonBlocking(adminRoleRef, {
         email: user.email,
         role: 'admin',
-        assignedAt: new Date().toISOString(),
+        assignedAt: serverTimestamp(),
         id: user.uid,
     });
+    console.log(`Admin role document creation initiated for ${user.uid}.`);
   }
 
 
@@ -75,7 +81,7 @@ export default function LoginPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       // Automatically set admin role for the new user
       setAdminRole(userCredential.user);
-      toast({ title: 'Pendaftaran Berhasil', description: 'Peran admin telah diberikan. Anda akan dialihkan ke dasbor.' });
+      toast({ title: 'Pendaftaran Berhasil', description: 'Akun admin telah dibuat. Anda akan dialihkan ke dasbor.' });
       router.push('/dashboard');
     } catch (error: any) {
       handleAuthError(error, 'Pendaftaran');
