@@ -11,7 +11,7 @@ import {
   ChartLegend,
   ChartLegendContent,
 } from '@/components/ui/chart';
-import { subMonths, format, startOfMonth, isWithinInterval } from 'date-fns';
+import { format, parse } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { useFirestore } from '@/firebase';
 import { collection, getDocs, Timestamp, query } from 'firebase/firestore';
@@ -51,18 +51,9 @@ export function ZakatChart() {
             if (!firestore) return;
             setIsLoading(true);
 
-            const now = new Date();
-            const monthlyTotals = Array.from({ length: 6 }).map((_, index) => {
-                const monthDate = subMonths(now, 5 - index);
-                return {
-                    date: format(monthDate, 'LLLL yyyy', { locale: id }),
-                    dateObj: startOfMonth(monthDate),
-                    'Zakat Maal': 0,
-                    'Zakat Fitrah': 0,
-                };
-            });
+            // Object to hold monthly totals dynamically
+            const monthlyTotals: { [key: string]: { 'Zakat Maal': number; 'Zakat Fitrah': number } } = {};
             
-            const sixMonthsAgo = startOfMonth(subMonths(now, 5));
             let totalMaal = 0;
             let totalFitrah = 0;
 
@@ -75,32 +66,37 @@ export function ZakatChart() {
                     if (t.transactionDate && t.type === 'Penerimaan') {
                         const transactionDate = t.transactionDate.toDate ? t.transactionDate.toDate() : new Date(t.transactionDate.seconds * 1000);
                         
-                        if (transactionDate >= sixMonthsAgo) {
-                            if (t.zakatType === 'maal') {
-                                totalMaal += t.amount;
-                            } else if (t.zakatType === 'fitrah') {
-                                totalFitrah += t.amount;
-                            }
+                        // Accumulate totals for Pie chart
+                        if (t.zakatType === 'maal') {
+                            totalMaal += t.amount;
+                        } else if (t.zakatType === 'fitrah') {
+                            totalFitrah += t.amount;
+                        }
 
-                            const monthIndex = monthlyTotals.findIndex(month => 
-                                isWithinInterval(transactionDate, {
-                                    start: month.dateObj,
-                                    end: new Date(month.dateObj.getFullYear(), month.dateObj.getMonth() + 1, 0)
-                                })
-                            );
-
-                            if (monthIndex !== -1) {
-                                if (t.zakatType === 'maal') {
-                                    monthlyTotals[monthIndex]['Zakat Maal'] += t.amount;
-                                } else if (t.zakatType === 'fitrah') {
-                                    monthlyTotals[monthIndex]['Zakat Fitrah'] += t.amount;
-                                }
-                            }
+                        // Group by month-year for Bar/Line/Area charts
+                        const monthKey = format(transactionDate, 'LLLL yyyy', { locale: id });
+                        if (!monthlyTotals[monthKey]) {
+                            monthlyTotals[monthKey] = { 'Zakat Maal': 0, 'Zakat Fitrah': 0 };
+                        }
+                        
+                        if (t.zakatType === 'maal') {
+                            monthlyTotals[monthKey]['Zakat Maal'] += t.amount;
+                        } else if (t.zakatType === 'fitrah') {
+                            monthlyTotals[monthKey]['Zakat Fitrah'] += t.amount;
                         }
                     }
                 });
                 
-                setMonthlyData(monthlyTotals.map(({date, "Zakat Maal": zm, "Zakat Fitrah": zf}) => ({date, "Zakat Maal": zm, "Zakat Fitrah": zf})));
+                const sortedMonthlyData = Object.entries(monthlyTotals)
+                    .map(([date, values]) => ({ date, ...values }))
+                    .sort((a, b) => {
+                        const dateA = parse(a.date, 'LLLL yyyy', new Date(), { locale: id });
+                        const dateB = parse(b.date, 'LLLL yyyy', new Date(), { locale: id });
+                        return dateA.getTime() - dateB.getTime();
+                    });
+
+                setMonthlyData(sortedMonthlyData);
+
                 setPieData([
                     { name: 'Zakat Maal', value: totalMaal, fill: 'var(--color-Zakat Maal)' },
                     { name: 'Zakat Fitrah', value: totalFitrah, fill: 'var(--color-Zakat Fitrah)' }
@@ -195,7 +191,7 @@ export function ZakatChart() {
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
             <CardTitle className="font-headline">Grafik Penerimaan Zakat</CardTitle>
-            <CardDescription>Penerimaan Zakat 6 Bulan Terakhir</CardDescription>
+            <CardDescription>Seluruh Histori Penerimaan Zakat</CardDescription>
         </div>
         <Select value={chartType} onValueChange={(value) => setChartType(value as ChartType)}>
             <SelectTrigger className="w-[120px]">
