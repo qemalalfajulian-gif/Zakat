@@ -97,7 +97,8 @@
         },
         "type": {
           "type": "string",
-          "description": "Type of Zakat transaction (e.g., 'revenue', 'distribution')."
+          "description": "Type of Zakat transaction (e.g., 'Penerimaan', 'Penyaluran').",
+          "enum": ["Penerimaan", "Penyaluran"]
         },
         "description": {
           "type": "string",
@@ -105,20 +106,46 @@
         },
         "muzakkiId": {
           "type": "string",
-          "description": "Reference to Muzakki. (Relationship: Muzakki 1:N ZakatTransaction) If null, it's a general distribution."
+          "description": "Reference to Muzakki. (Relationship: Muzakki 1:N ZakatTransaction) If null, it's a general distribution or public donation."
         },
         "mustahikId": {
           "type": "string",
-          "description": "Reference to Mustahik. (Relationship: Mustahik 1:N ZakatTransaction) If null, it's a general revenue."
+          "description": "Reference to Mustahik. (Relationship: Mustahik 1:N ZakatTransaction) If null, it's a revenue transaction."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the person involved in the transaction (Muzakki or Mustahik). Stored for denormalization."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email of the public donor. Stored for denormalization.",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone number of the public donor. Stored for denormalization."
+        },
+        "address": {
+          "type": "string",
+          "description": "Address of the public donor. Stored for denormalization."
         },
         "zakatType": {
           "type": "string",
           "description": "The type of zakat, which can be 'maal' or 'fitrah'."
         },
+        "category": {
+            "type": "string",
+            "description": "A descriptive category for the transaction (e.g. Zakat Maal, Zakat Fitrah, Bantuan Sembako)."
+        },
         "status": {
           "type": "string",
           "description": "The status of the transaction, e.g., 'pending', 'success'.",
           "enum": ["pending", "success"]
+        },
+        "source": {
+            "type": "string",
+            "description": "The source of the transaction, e.g. 'public' or 'internal'.",
+            "enum": ["public", "internal"]
         }
       },
       "required": [
@@ -126,7 +153,9 @@
         "transactionDate",
         "amount",
         "type",
-        "zakatType"
+        "zakatType",
+        "name",
+        "status"
       ]
     },
     "User": {
@@ -163,20 +192,15 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "SiteSetting",
       "type": "object",
-      "description": "Represents a site-wide configuration setting.",
+      "description": "Represents a site-wide configuration setting. This is a generic schema as various settings are stored as separate documents in one collection.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the setting."
-        },
-        "qrisImageDataUri": {
-          "type": "string",
-          "description": "The Data URI for the QRIS payment image."
+          "description": "Unique identifier for the setting document (e.g., 'qris_image', 'about_content')."
         }
       },
       "required": [
-        "id",
-        "qrisImageDataUri"
+        "id"
       ]
     }
   },

@@ -65,6 +65,7 @@ export default function NewTransactionPage() {
         category: zakatType === 'fitrah' ? 'Zakat Fitrah' : 'Zakat Maal',
         transactionDate: serverTimestamp(),
         source: 'internal', // Admin input
+        status: 'success', // Internal inputs are always successful
     };
     
     const transactionsCollection = collection(firestore, 'zakat_transactions');
