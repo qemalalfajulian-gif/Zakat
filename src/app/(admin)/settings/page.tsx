@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { deleteAllData } from '@/lib/delete-all-data';
 import { LoadingScreen } from '@/components/ui/loading-screen';
+import { clearCache } from '@/lib/client-db';
 
 
 export default function SettingsPage() {
@@ -83,6 +84,10 @@ export default function SettingsPage() {
     setIsDeleting(true);
     try {
         await deleteAllData(firestore);
+        // Clear local cache for all collections after deletion
+        clearCache('muzakkis');
+        clearCache('mustahiks');
+        clearCache('zakat_transactions');
         toast({
             title: 'Berhasil!',
             description: 'Semua data dari koleksi telah dihapus. Silakan refresh halaman.',

@@ -9,7 +9,6 @@ import { useToast } from '@/hooks/use-toast';
 import { Database, Sparkles, CheckCircle, RefreshCw } from 'lucide-react';
 import { StatsCards } from '@/components/dashboard/stats-cards';
 import { ZakatChart } from '@/components/dashboard/zakat-chart';
-import { RecentTransactions } from '@/components/dashboard/recent-transactions';
 import { AiReportGenerator } from '@/components/reports/ai-report-generator';
 import { Button } from '@/components/ui/button';
 import { clearCache } from '@/lib/client-db';
@@ -22,6 +21,10 @@ export default function DashboardPage() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const handleDataChange = () => {
+    // Clear cache for all relevant collections
+    clearCache('muzakkis');
+    clearCache('mustahiks');
+    clearCache('zakat_transactions');
     setRefreshTrigger(prev => prev + 1);
   }
 
@@ -36,10 +39,6 @@ export default function DashboardPage() {
                 title: 'Database Diperbarui',
                 description: `Berhasil menambahkan ${result.count} data contoh ke koleksi yang kosong.`,
             });
-            // Clear cache for all relevant collections
-            clearCache('muzakkis');
-            clearCache('mustahiks');
-            clearCache('zakat_transactions');
             // Trigger a refresh of components
             handleDataChange();
         } else {
