@@ -18,12 +18,16 @@ import { useAuth, useUser } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { LoadingScreen } from '../ui/loading-screen';
 
-const breadcrumbMap: { [key: string]: string } = {
+const breadcrumbMap: { [key: string]: string | ((pathname: string) => string) } = {
   '/dashboard': 'Dashboard',
   '/muzakki': 'Manajemen Muzakki',
   '/mustahik': 'Manajemen Mustahik',
   '/transactions': 'Manajemen Transaksi',
   '/transactions/new': 'Tambah Transaksi Baru',
+  '/transactions/edit': (pathname: string) => {
+    const id = pathname.split('/').pop();
+    return `Edit Transaksi`;
+  },
   '/donations': 'Donasi Publik',
   '/reports': 'Laporan',
   '/settings': 'Pengaturan',
@@ -31,9 +35,23 @@ const breadcrumbMap: { [key: string]: string } = {
   '/about-editor': 'Editor Tentang Kami',
 };
 
+const getPageTitle = (pathname: string) => {
+  for (const key in breadcrumbMap) {
+    if (pathname.startsWith(key)) {
+      const value = breadcrumbMap[key];
+      if (typeof value === 'function') {
+        return value(pathname);
+      }
+      return value;
+    }
+  }
+  return 'SIMZAKAT';
+};
+
+
 export function Header() {
   const pathname = usePathname();
-  const pageTitle = breadcrumbMap[pathname] || 'SIMZAKAT';
+  const pageTitle = getPageTitle(pathname);
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
   const router = useRouter();

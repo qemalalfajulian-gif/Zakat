@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { getCachedData, clearCache } from '@/lib/client-db';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useRouter } from 'next/navigation';
 
 export type Transaction = {
   id?: string;
@@ -36,6 +37,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
   const [error, setError] = useState<string | null>(null);
   const firestore = useFirestore();
   const { toast } = useToast();
+  const router = useRouter();
 
   useEffect(() => {
     const fetchTransactions = async () => {
@@ -95,6 +97,10 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
       description: `Status transaksi telah diubah menjadi ${status}.`,
     });
   }
+  
+  const handleEdit = (id: string) => {
+    router.push(`/transactions/edit/${id}`);
+  };
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {
@@ -234,7 +240,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
                                         </AlertDialogFooter>
                                       </AlertDialogContent>
                                   </AlertDialog>
-                                  <Button variant="ghost" className="w-full justify-start text-sm p-2" disabled>
+                                  <Button variant="ghost" className="w-full justify-start text-sm p-2" onClick={() => handleEdit(transaction.id!)}>
                                       <Pencil className="mr-2 h-4 w-4" /> Edit
                                   </Button>
                                   <AlertDialog>
@@ -274,5 +280,3 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
     </Card>
   );
 }
-
-    
