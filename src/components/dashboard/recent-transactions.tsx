@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowRight, MoreHorizontal, Pencil, Trash2, Loader2, CheckCircle } from 'lucide-react';
+import { ArrowRight, MoreHorizontal, Pencil, Trash2, Loader2, CheckCircle, RefreshCw } from 'lucide-react';
 import { useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { collection, getDocs, Timestamp, query, where, orderBy, limit as firestoreLimit, doc, Query } from 'firebase/firestore';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -27,7 +27,7 @@ export type Transaction = {
   muzakkiId?: string;
   mustahikId?: string;
   email?: string;
-  status?: 'pending' | 'success';
+  status?: 'pending' | 'success' | 'memproses';
 };
 
 export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, showAllLink = true, onDelete }) {
@@ -83,7 +83,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
     }
   };
 
-  const handleStatusChange = (id: string, status: 'pending' | 'success') => {
+  const handleStatusChange = (id: string, status: 'pending' | 'success' | 'memproses') => {
      if (!firestore) return;
      const docRef = doc(firestore, 'zakat_transactions', id);
      setDocumentNonBlocking(docRef, { status: status }, { merge: true });
@@ -92,7 +92,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
      
      toast({
       title: 'Status Diperbarui',
-      description: `Status transaksi telah diubah menjadi ${status === 'success' ? 'Berhasil' : 'Tertunda'}.`,
+      description: `Status transaksi telah diubah menjadi ${status}.`,
     });
   }
 
@@ -113,6 +113,19 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
         year: 'numeric'
     });
   }
+
+  const getStatusBadge = (status?: 'pending' | 'success' | 'memproses') => {
+    switch (status) {
+      case 'success':
+        return <Badge className="bg-green-100 text-green-800 border-green-200 hover:bg-green-100">Berhasil</Badge>;
+      case 'memproses':
+        return <Badge className="bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-100">Memproses</Badge>;
+      case 'pending':
+        return <Badge className="bg-yellow-100 text-yellow-800 border-yellow-200 hover:bg-yellow-100">Tertunda</Badge>;
+      default:
+        return <Badge variant="secondary">Tidak Diketahui</Badge>;
+    }
+  };
   
   const cardTitle = publicOnly ? 'Donasi Publik' : 'Transaksi Terkini';
   const cardDescription = publicOnly ? 'Daftar donasi yang diterima dari halaman publik.' : `Menampilkan ${transactions.length} transaksi zakat terakhir.`;
@@ -163,13 +176,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
                     </div>
                     </TableCell>
                      <TableCell className="hidden md:table-cell">
-                        <Badge variant={transaction.status === 'success' ? 'default' : 'secondary'} className={
-                            transaction.status === 'success' ? 
-                            'bg-green-100 text-green-800 border-green-200' : 
-                            'bg-yellow-100 text-yellow-800 border-yellow-200'
-                        }>
-                            {transaction.status === 'success' ? 'Berhasil' : 'Tertunda'}
-                        </Badge>
+                        {getStatusBadge(transaction.status)}
                      </TableCell>
                     <TableCell className="hidden sm:table-cell">
                     <Badge
@@ -203,14 +210,23 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
                                                 Verifikasi pembayaran dan ubah status transaksi untuk <span className="font-bold">{transaction.name}</span>.
                                             </AlertDialogDescription>
                                         </AlertDialogHeader>
-                                        <div className="py-4">
+                                        <div className="py-4 space-y-2">
                                             <p className="text-sm text-muted-foreground">Pilih status baru:</p>
                                             <Button 
                                                 variant="outline"
-                                                className="w-full mt-2"
+                                                className="w-full justify-start"
                                                 onClick={() => handleStatusChange(transaction.id!, 'success')}
                                             >
+                                                <CheckCircle className="mr-2 h-4 w-4 text-green-500"/>
                                                 Tandai sebagai Berhasil
+                                            </Button>
+                                            <Button 
+                                                variant="outline"
+                                                className="w-full justify-start"
+                                                onClick={() => handleStatusChange(transaction.id!, 'memproses')}
+                                            >
+                                                <RefreshCw className="mr-2 h-4 w-4 text-blue-500"/>
+                                                Tandai sebagai Memproses
                                             </Button>
                                         </div>
                                         <AlertDialogFooter>
@@ -258,3 +274,5 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
     </Card>
   );
 }
+
+    

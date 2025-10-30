@@ -139,8 +139,8 @@
         },
         "status": {
           "type": "string",
-          "description": "The status of the transaction, e.g., 'pending', 'success'.",
-          "enum": ["pending", "success"]
+          "description": "The status of the transaction, e.g., 'pending', 'memproses', 'success'.",
+          "enum": ["pending", "memproses", "success"]
         },
         "source": {
             "type": "string",
@@ -312,3 +312,5 @@
     "reasoning": "The Firestore structure is designed to manage Muzakki, Mustahik, Zakat transactions, and user data for the SIMZAKAT application.  A key principle is Authorization Independence. The structure uses Structural Segregation to ensure that collections contain documents with similar security requirements. Here's a detailed explanation:\n\n*   **/users/{userId}**: This collection stores user profiles.  Authorization is path-based; only the user (or an admin) can read/write their profile.  This leverages Firebase Authentication (`request.auth.uid`).\n*   **/roles_admin/{userId}**: This collection grants administrative privileges. The *existence* of a document in this collection confers admin status on the corresponding user. Rules check for document existence in this collection to authorize administrative actions. This design avoids reading the document content, improving efficiency.\n*   **/muzakkis/{muzakkiId}**: Stores Muzakki (Zakat payer) information. Access will be restricted to admins.\n*   **/mustahiks/{mustahikId}**: Stores Mustahik (Zakat recipient) data.  Access will be restricted to admins.\n*   **/zakat_transactions/{transactionId}**: Stores Zakat transaction records. Access will be restricted to admins. Each document contains either `muzakkiId` or `mustahikId` to reference related entities. The `type` field differentiates between revenue and distribution transactions.\n*   **/site_settings/{settingId}**: Stores global, non-sensitive site settings. For instance, the document with id `qris_image` will hold the Data URI for the payment QRIS. This allows admins to update site content without requiring a code deployment. This collection is publicly readable but restricted to admin writes.\n\n**Authorization Independence (CRITICAL):** The design avoids hierarchical authorization dependencies (`get()`). Roles are determined via the existence of a document in `/roles_admin/{userId}`, or by path-based ownership in `/users/{userId}`.  Administrative access to Muzakki, Mustahik, and ZakatTransaction data does not depend on reading user profile data. This facilitates atomic operations and simplifies security rules.\n\n**QAPs (Rules are not Filters):**\n\n*   Secure list operations are enabled through structural segregation.  For example, listing Muzakki, Mustahik or ZakatTransaction requires admin role. The rules simply check for membership in `/roles_admin/{userId}`.  The structure avoids mixing data with different access needs in the same collection.\n\n**Invariants:**\n\n*   Timestamps can be enforced using rules that validate the `createdAt` field on document creation. Ownership is implicit in the `/users/{userId}` collection path.\n"
   }
 }
+
+    

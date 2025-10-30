@@ -75,7 +75,7 @@ function PaymentForm() {
       category: zakatType === 'fitrah' ? 'Zakat Fitrah' : 'Zakat Maal',
       transactionDate: serverTimestamp(),
       source: 'public', // To identify public donations
-      status: 'pending', // Set status to pending for admin verification
+      status: 'memproses', // Set status to processing for admin verification
     };
       
     const transactionsCollection = collection(firestore, 'zakat_transactions');
@@ -153,3 +153,5 @@ export default function PaymentPage() {
         </Suspense>
     )
 }
+
+    
