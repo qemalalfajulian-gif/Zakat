@@ -102,45 +102,52 @@ export default function ContentEditorPage() {
         </CardHeader>
       </Card>
       
-      <Tabs defaultValue={pageConfig.sections[0].id} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
+      <Tabs defaultValue={pageConfig.sections[0].id} orientation="vertical" className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <TabsList className="flex-col h-auto items-start gap-1 w-full p-2 md:col-span-1">
             {pageConfig.sections.map(section => (
-                <TabsTrigger key={section.id} value={section.id}>{section.title}</TabsTrigger>
+                <TabsTrigger key={section.id} value={section.id} className="w-full justify-start text-left h-auto py-2">
+                    <div>
+                        <p className="font-semibold">{section.title}</p>
+                        <p className="text-xs text-muted-foreground font-normal">{section.description}</p>
+                    </div>
+                </TabsTrigger>
             ))}
         </TabsList>
         
-        {pageConfig.sections.map(section => (
-            <TabsContent key={section.id} value={section.id}>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>{section.title}</CardTitle>
-                        <CardDescription>{section.description}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                        {section.values.map(valueItem => (
-                            <div key={valueItem.id} className="space-y-2">
-                                <Label htmlFor={`${section.id}-${valueItem.id}`}>{valueItem.label}</Label>
-                                {valueItem.type === 'string' ? (
-                                    <Input 
-                                        id={`${section.id}-${valueItem.id}`}
-                                        value={content[section.id]?.[valueItem.id] || ''}
-                                        onChange={(e) => handleInputChange(section.id, valueItem.id, e.target.value)}
-                                    />
-                                ) : (
-                                    <Textarea 
-                                        id={`${section.id}-${valueItem.id}`}
-                                        value={content[section.id]?.[valueItem.id] || ''}
-                                        onChange={(e) => handleInputChange(section.id, valueItem.id, e.target.value)}
-                                        rows={4}
-                                    />
-                                )}
-                                {valueItem.description && <p className="text-xs text-muted-foreground">{valueItem.description}</p>}
-                            </div>
-                        ))}
-                    </CardContent>
-                </Card>
-            </TabsContent>
-        ))}
+        <div className="md:col-span-3">
+            {pageConfig.sections.map(section => (
+                <TabsContent key={section.id} value={section.id} className="mt-0">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>{section.title}</CardTitle>
+                            <CardDescription>{section.description}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-6">
+                            {section.values.map(valueItem => (
+                                <div key={valueItem.id} className="space-y-2">
+                                    <Label htmlFor={`${section.id}-${valueItem.id}`}>{valueItem.label}</Label>
+                                    {valueItem.type === 'string' ? (
+                                        <Input 
+                                            id={`${section.id}-${valueItem.id}`}
+                                            value={content[section.id]?.[valueItem.id] || ''}
+                                            onChange={(e) => handleInputChange(section.id, valueItem.id, e.target.value)}
+                                        />
+                                    ) : (
+                                        <Textarea 
+                                            id={`${section.id}-${valueItem.id}`}
+                                            value={content[section.id]?.[valueItem.id] || ''}
+                                            onChange={(e) => handleInputChange(section.id, valueItem.id, e.target.value)}
+                                            rows={4}
+                                        />
+                                    )}
+                                    {valueItem.description && <p className="text-xs text-muted-foreground">{valueItem.description}</p>}
+                                </div>
+                            ))}
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            ))}
+        </div>
       </Tabs>
 
 
