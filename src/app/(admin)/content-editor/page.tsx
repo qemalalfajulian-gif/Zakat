@@ -99,8 +99,8 @@ export default function ContentEditorPage() {
       </Card>
       
        <Tabs defaultValue={pageConfig.sections[0].id} className="w-full">
-            <ScrollArea className="w-full whitespace-nowrap rounded-lg">
-                <TabsList>
+            <ScrollArea className="w-full whitespace-nowrap rounded-lg border">
+                <TabsList className='p-1'>
                     {pageConfig.sections.map(section => (
                         <TabsTrigger key={section.id} value={section.id}>
                             {section.title}
@@ -159,5 +159,3 @@ export default function ContentEditorPage() {
     </div>
   );
 }
-
-    

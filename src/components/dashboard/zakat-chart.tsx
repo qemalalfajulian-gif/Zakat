@@ -133,7 +133,7 @@ export function ZakatChart() {
                     <YAxis tickFormatter={(value) => formatCurrency(Number(value))} />
                     <ChartTooltip
                         cursor={false}
-                        content={<ChartTooltipContent hideIndicator />}
+                        content={<ChartTooltipContent />}
                     />
                     <ChartLegend content={<ChartLegendContent />} />
                     <Line dataKey="Zakat Maal" type="monotone" stroke={chartConfig['Zakat Maal'].color} strokeWidth={2} dot={false} />
@@ -148,7 +148,7 @@ export function ZakatChart() {
                     <YAxis tickFormatter={(value) => formatCurrency(Number(value))} />
                     <ChartTooltip
                         cursor={false}
-                        content={<ChartTooltipContent hideIndicator />}
+                        content={<ChartTooltipContent />}
                     />
                     <ChartLegend content={<ChartLegendContent />} />
                     <Area dataKey="Zakat Maal" type="natural" fill={chartConfig['Zakat Maal'].color} fillOpacity={0.4} stroke={chartConfig['Zakat Maal'].color} stackId="a" />
@@ -189,7 +189,7 @@ export function ZakatChart() {
                     <YAxis tickFormatter={(value) => formatCurrency(Number(value))} />
                     <ChartTooltip
                         cursor={false}
-                        content={<ChartTooltipContent hideIndicator />}
+                        content={<ChartTooltipContent />}
                     />
                     <ChartLegend content={<ChartLegendContent />} />
                     <Bar dataKey="Zakat Maal" fill={chartConfig['Zakat Maal'].color} radius={4} />
