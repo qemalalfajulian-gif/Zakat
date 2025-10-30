@@ -2,7 +2,7 @@ import { Building2 } from 'lucide-react';
 
 export function LoadingScreen() {
   return (
-    <div className="flex h-screen w-full flex-col items-center justify-center bg-background">
+    <div className="fixed inset-0 z-[9999] flex h-screen w-full flex-col items-center justify-center bg-background/80 backdrop-blur-sm">
       <div className="relative flex h-24 w-24 items-center justify-center">
         <div
           className="absolute h-full w-full rounded-full bg-primary/50"
