@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Save, FileEdit } from 'lucide-react';
 import { contentConfig, getDefaultContent } from '@/lib/content-config';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 
 const pageId = 'home'; // For now, we only edit the 'home' page
@@ -102,53 +103,53 @@ export default function ContentEditorPage() {
         </CardHeader>
       </Card>
       
-      <Tabs defaultValue={pageConfig.sections[0].id} orientation="vertical" className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <TabsList className="flex-col h-auto items-start gap-1 w-full p-2 md:col-span-1">
-            {pageConfig.sections.map(section => (
-                <TabsTrigger key={section.id} value={section.id} className="w-full justify-start text-left h-auto py-2">
-                    <div>
-                        <p className="font-semibold">{section.title}</p>
-                        <p className="text-xs text-muted-foreground font-normal">{section.description}</p>
-                    </div>
-                </TabsTrigger>
-            ))}
-        </TabsList>
-        
-        <div className="md:col-span-3">
-            {pageConfig.sections.map(section => (
-                <TabsContent key={section.id} value={section.id} className="mt-0">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{section.title}</CardTitle>
-                            <CardDescription>{section.description}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-6">
-                            {section.values.map(valueItem => (
-                                <div key={valueItem.id} className="space-y-2">
-                                    <Label htmlFor={`${section.id}-${valueItem.id}`}>{valueItem.label}</Label>
-                                    {valueItem.type === 'string' ? (
-                                        <Input 
-                                            id={`${section.id}-${valueItem.id}`}
-                                            value={content[section.id]?.[valueItem.id] || ''}
-                                            onChange={(e) => handleInputChange(section.id, valueItem.id, e.target.value)}
-                                        />
-                                    ) : (
-                                        <Textarea 
-                                            id={`${section.id}-${valueItem.id}`}
-                                            value={content[section.id]?.[valueItem.id] || ''}
-                                            onChange={(e) => handleInputChange(section.id, valueItem.id, e.target.value)}
-                                            rows={4}
-                                        />
-                                    )}
-                                    {valueItem.description && <p className="text-xs text-muted-foreground">{valueItem.description}</p>}
-                                </div>
-                            ))}
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-            ))}
-        </div>
-      </Tabs>
+       <Tabs defaultValue={pageConfig.sections[0].id} className="w-full">
+            <ScrollArea className="w-full whitespace-nowrap rounded-lg">
+                <TabsList>
+                    {pageConfig.sections.map(section => (
+                        <TabsTrigger key={section.id} value={section.id}>
+                            {section.title}
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
+                <ScrollBar orientation="horizontal" />
+            </ScrollArea>
+            
+            <div className="mt-6">
+                {pageConfig.sections.map(section => (
+                    <TabsContent key={section.id} value={section.id}>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>{section.title}</CardTitle>
+                                <CardDescription>{section.description}</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-6">
+                                {section.values.map(valueItem => (
+                                    <div key={valueItem.id} className="space-y-2">
+                                        <Label htmlFor={`${section.id}-${valueItem.id}`}>{valueItem.label}</Label>
+                                        {valueItem.type === 'string' ? (
+                                            <Input 
+                                                id={`${section.id}-${valueItem.id}`}
+                                                value={content[section.id]?.[valueItem.id] || ''}
+                                                onChange={(e) => handleInputChange(section.id, valueItem.id, e.target.value)}
+                                            />
+                                        ) : (
+                                            <Textarea 
+                                                id={`${section.id}-${valueItem.id}`}
+                                                value={content[section.id]?.[valueItem.id] || ''}
+                                                onChange={(e) => handleInputChange(section.id, valueItem.id, e.target.value)}
+                                                rows={4}
+                                            />
+                                        )}
+                                        {valueItem.description && <p className="text-xs text-muted-foreground">{valueItem.description}</p>}
+                                    </div>
+                                ))}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                ))}
+            </div>
+        </Tabs>
 
 
       <div className="sticky bottom-0 bg-background/80 backdrop-blur-sm p-4 border-t -mx-8 -mb-8">
