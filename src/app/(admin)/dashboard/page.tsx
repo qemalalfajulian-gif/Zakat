@@ -12,6 +12,7 @@ import { ZakatChart } from '@/components/dashboard/zakat-chart';
 import { AiReportGenerator } from '@/components/reports/ai-report-generator';
 import { Button } from '@/components/ui/button';
 import { clearCache } from '@/lib/client-db';
+import { RecentTransactions } from '@/components/dashboard/recent-transactions';
 
 
 export default function DashboardPage() {
