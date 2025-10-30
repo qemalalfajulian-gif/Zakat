@@ -1,76 +1,110 @@
 /**
- * @file Firestore Security Rules
- * @description This ruleset enforces a role-based access control model for the SIMZAKAT application.
+ * @fileoverview Firestore Security Rules for SIMZAKAT Application
+ *
+ * Core Philosophy:
+ * This ruleset implements a role-based access control system with admin privileges determined by document existence and user-ownership for profiles.
  *
  * Data Structure:
- * - /users/{userId}: Stores user profiles. Access is restricted to the user themselves or an admin.
- * - /roles_admin/{userId}: The existence of a document in this collection grants admin privileges to the user.
- * - /muzakkis/{muzakkiId}: Stores Muzakki data. Access restricted to admins.
- * - /mustahiks/{mustahikId}: Stores Mustahik data. Access restricted to admins.
- * - /zakat_transactions/{transactionId}: Stores Zakat transaction records. Access restricted to admins.
- * - /site_settings/{settingId}: Stores global site settings. Publicly readable, but only writable by admins.
+ * - /users/{userId}: User profile information; accessible only to the user or an admin.
+ * - /roles_admin/{userId}: Presence of document grants admin privileges to the user.
+ * - /muzakkis/{muzakkiId}: Muzakki (Zakat payer) data; accessible only to admins.
+ * - /mustahiks/{mustahikId}: Mustahik (Zakat recipient) data; accessible only to admins.
+ * - /zakat_transactions/{transactionId}: Zakat transaction records; accessible only to admins.
+ * - /site_settings/{settingId}: Site-wide settings; publicly readable, writable only by admins.
  *
  * Key Security Decisions:
- * - User listing is disabled for security reasons.
- * - Admin privileges are granted by the presence of a document in the /roles_admin/{userId} collection.
- * - Site settings are publicly readable to allow for flexible content updates.
+ * - Admin privileges are granted by the existence of a document in `/roles_admin/{userId}`.
+ * - Data access for Muzakki, Mustahik, and ZakatTransaction data is restricted to admins.
+ * - Site settings are publicly readable but only writable by admins.
+ *
+ * Denormalization for Authorization:
+ * - Admin status is determined by the existence of a document in the `/roles_admin/{userId}` collection, avoiding the need to read user profile data for authorization.
+ *
+ * Structural Segregation:
+ * - The separation of user profiles, admin roles, and other data into distinct collections ensures that access controls are clearly defined and efficiently enforced.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows users to read/write their own profile data.
+     * @description Checks if the user is signed in.
+     * @return {boolean} True if the user is signed in, false otherwise.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the user is the owner of the document.
+     * @param {string} userId The user ID to check against.
+     * @return {boolean} True if the user is the owner, false otherwise.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the user is an admin.
+     * @return {boolean} True if the user is an admin, false otherwise.
+     */
+    function isAdmin() {
+      return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /**
+     * @description Checks if the user is the owner of an existing document.
+     *              This is used for update and delete operations to prevent
+     *              operations on non-existent documents.
+     * @param {string} userId The user ID to check against.
+     * @return {boolean} True if the user is the owner and the document exists, false otherwise.
+     */
+    function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Rules for user profiles.
      * @path /users/{userId}
-     * @allow (create) request.auth.uid == userId
-     * @allow (get, update, delete) request.auth.uid == userId
-     * @deny (create) request.auth.uid != userId
-     * @deny (get, update, delete) request.auth.uid != userId
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User A can create their own profile: request.auth.uid == 'user_a' and request.resource.data.id == 'user_a'
+     * @allow (get, update, delete) User A can read/update/delete their own profile: request.auth.uid == 'user_a'
+     * @allow (get, update, delete) An admin can read/update/delete any user profile.
+     * @deny (create) User A cannot create a profile for User B: request.auth.uid == 'user_a' and request.resource.data.id == 'user_b'
+     * @principle Enforces document ownership for writes, allows owner and admin reads.
      */
     match /users/{userId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if false;
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if false; // Listing users is not permitted
 
       allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isOwner(userId) && resource != null;
+      allow update: if isExistingOwner(userId) || isAdmin();
+      allow delete: if isExistingOwner(userId) || isAdmin();
     }
 
     /**
-     * @description Grants admin privileges to a user by the existence of a document in this collection.
+     * @description Rules for granting admin privileges.  The existence of a document grants admin status.
      * @path /roles_admin/{userId}
+     * @allow (create) An admin can grant admin privileges to a user.
+     * @allow (get) Any signed-in user can check for admin status.
+     * @deny (update, delete) Only admins can modify admin privileges.
+     * @principle Checks for document existence to determine admin privileges.
      */
     match /roles_admin/{userId} {
-        function isAdmin() {
-          return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
-        }
+      allow get: if isSignedIn(); // Any signed-in user can check for admin status (existence of this document).
+      allow list: if false; // Listing admin roles is not permitted
 
-        allow get: if isAdmin();
-        allow list: if false;
-
-        allow create: if isAdmin();
-        allow update: if false;
-        allow delete: if isAdmin() && resource != null;
+      allow create: if isAdmin();
+      allow update: if false;
+      allow delete: if isAdmin();
     }
 
     /**
-     * @description Restricts Muzakki access to admins only.
+     * @description Rules for Muzakki (Zakat payer) data.
      * @path /muzakkis/{muzakkiId}
-     * @allow (create) isAdmin()
-     * @allow (get, list, update, delete) isAdmin()
-     * @deny (create, get, list, update, delete) !isAdmin()
-     * @principle Limits access to sensitive data to authorized personnel.
+     * @allow (read, write) Only admins can manage Muzakki data.
+     * @principle Restricts access to Muzakki data to admins.
      */
     match /muzakkis/{muzakkiId} {
-      function isAdmin() {
-        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
-      }
-
       allow get: if isAdmin();
       allow list: if isAdmin();
 
@@ -80,18 +114,12 @@ service cloud.firestore {
     }
 
     /**
-     * @description Restricts Mustahik access to admins only.
+     * @description Rules for Mustahik (Zakat recipient) data.
      * @path /mustahiks/{mustahikId}
-     * @allow (create) isAdmin()
-     * @allow (get, list, update, delete) isAdmin()
-     * @deny (create, get, list, update, delete) !isAdmin()
-     * @principle Limits access to sensitive data to authorized personnel.
+     * @allow (read, write) Only admins can manage Mustahik data.
+     * @principle Restricts access to Mustahik data to admins.
      */
     match /mustahiks/{mustahikId} {
-      function isAdmin() {
-        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
-      }
-
       allow get: if isAdmin();
       allow list: if isAdmin();
 
@@ -101,18 +129,12 @@ service cloud.firestore {
     }
 
     /**
-     * @description Restricts ZakatTransaction access to admins only.
+     * @description Rules for Zakat transaction records.
      * @path /zakat_transactions/{transactionId}
-     * @allow (create) isAdmin()
-     * @allow (get, list, update, delete) isAdmin()
-     * @deny (create, get, list, update, delete) !isAdmin()
-     * @principle Limits access to sensitive data to authorized personnel.
+     * @allow (read, write) Only admins can manage Zakat transaction data.
+     * @principle Restricts access to Zakat transaction data to admins.
      */
     match /zakat_transactions/{transactionId} {
-      function isAdmin() {
-        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
-      }
-
       allow get: if isAdmin();
       allow list: if isAdmin();
 
@@ -122,18 +144,13 @@ service cloud.firestore {
     }
 
     /**
-     * @description Allows public read access to site settings, but restricts writes to admins only.
+     * @description Rules for site-wide settings.
      * @path /site_settings/{settingId}
-     * @allow (get, list) true
-     * @allow (create, update, delete) isAdmin()
-     * @deny (create, update, delete) !isAdmin()
-     * @principle Allows flexible content updates while restricting modification to authorized personnel.
+     * @allow (read) Site settings are publicly readable.
+     * @allow (write) Only admins can modify site settings.
+     * @principle Allows public reads, restricts writes to admins.
      */
     match /site_settings/{settingId} {
-      function isAdmin() {
-        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
-      }
-
       allow get: if true;
       allow list: if true;
 
