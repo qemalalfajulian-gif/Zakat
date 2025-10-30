@@ -1,20 +1,30 @@
 /**
- * @description This ruleset enforces a strict role-based access control model for the SIMZAKAT application.
- *              It uses path-based authorization for user profiles and role-based authorization (admin) for other collections.
- * @dataStructure
- *   - /users/{userId}: Stores individual user profiles; accessible only to the user or an admin.
- *   - /roles_admin/{userId}: Presence of a document grants admin privileges to the user.
- *   - /muzakkis/{muzakkiId}: Stores Zakat payer data; accessible only to admins.
- *   - /mustahiks/{mustahikId}: Stores Zakat recipient data; accessible only to admins.
- *   - /zakat_transactions/{transactionId}: Stores Zakat transaction data; accessible only to admins.
- * @keySecurityDecisions
- *   - Admin privileges are granted by the presence of a document in the `/roles_admin/{userId}` collection.
- *   - User listing is generally disallowed except for admins who can list users to manage them.
- *   - Data validation is minimized to allow for rapid prototyping. Only critical authorization-related fields are validated.
- * @denormalizationForAuthorization
- *   - The presence of a document in `/roles_admin/{userId}` is used as a flag for admin privileges. This avoids the need to read the document content for authorization, improving efficiency.
- * @structuralSegregation
- *   - User data is segregated under `/users/{userId}` to enforce owner-only access.
+ * @fileoverview Firestore Security Rules for SIMZAKAT application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a role-based access control model where administrative privileges are granted by the presence of a document in the `/roles_admin/{userId}` collection.
+ * User profiles are stored under `/users/{userId}` and are accessible only to the user themselves.
+ * Public read access is granted to the `/site_settings/{settingId}` collection, but write access is restricted to admins.
+ * Data structure for Muzakki, Mustahik, and ZakatTransaction are flat and located at the root of the database.
+ *
+ * Data Structure:
+ * - /users/{userId}: User profiles, accessible only to the user or an admin.
+ * - /roles_admin/{userId}: Presence confers admin status on the user.
+ * - /muzakkis/{muzakkiId}: Muzakki (Zakat payer) information. Accessible only to admins.
+ * - /mustahiks/{mustahikId}: Mustahik (Zakat recipient) data. Accessible only to admins.
+ * - /zakat_transactions/{transactionId}: Zakat transaction records. Accessible only to admins.
+ * - /site_settings/{settingId}: Global site settings (e.g., QRIS image). Publicly readable, admin-writable.
+ *
+ * Key Security Decisions:
+ * - User listing is disabled for security and privacy.
+ * - Admin privileges are determined by the existence of a document in `/roles_admin/{userId}`, not by its content.
+ * - The `/site_settings` collection is publicly readable to allow for dynamic site configuration updates without code deployments.
+ *
+ * Denormalization for Authorization:
+ * - Admin status is checked by verifying the existence of a document in the `/roles_admin/{userId}` collection. This avoids reading the document content, improving efficiency.
+ *
+ * Structural Segregation:
+ * - The structure uses Structural Segregation to ensure that collections contain documents with similar security requirements. For example, public site settings are stored in a separate collection from private user data.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -22,123 +32,206 @@ service cloud.firestore {
 
     /**
      * @description Checks if the user is signed in.
+     * @return {boolean} True if the user is signed in, false otherwise.
      */
     function isSignedIn() {
       return request.auth != null;
     }
 
     /**
-     * @description Checks if the user ID matches the authenticated user's ID.
-     * @param {string} userId - The user ID to compare against.
+     * @description Checks if the authenticated user ID matches the provided user ID.
+     * @param {string} userId The user ID to check against.
+     * @return {boolean} True if the authenticated user is the owner, false otherwise.
      */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
     /**
-     * @description Checks if the user has admin privileges by verifying the existence of a document in /roles_admin/{userId}.
+     * @description Checks if the user is an existing owner (signed in, owns the document, and the document exists).
+     * @param {string} userId The user ID to check against.
+     * @return {boolean} True if the user is an existing owner, false otherwise.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Checks if the user is an admin by verifying the existence of a document in /roles_admin/{userId}.
+     * @return {boolean} True if the user is an admin, false otherwise.
      */
     function isAdmin() {
       return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
     }
 
     /**
-     * @description Enforces that only the owner of a document can modify or delete it, ensuring it exists first.
-     * @param {string} userId - The user ID to compare against.
-     */
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
-
-
-    /**
-     * @description Defines access rules for user profiles.
+     * @description
+     *  Rules for user profiles.
      * @path /users/{userId}
-     * @allow (create) - User with ID 'user123' creates their profile with matching ID.
-     *    request.auth.uid: 'user123'
-     *    request.resource.data.id: 'user123'
-     * @allow (get, update, delete) - User with ID 'user123' reads/updates/deletes their profile.
-     *    request.auth.uid: 'user123'
-     * @allow (list) - Admin user lists all users.
-     *    isAdmin(): true
-     * @deny (create) - User with ID 'user123' tries to create a profile with ID 'user456'.
-     *    request.auth.uid: 'user123'
-     *    request.resource.data.id: 'user456'
-     * @deny (get, update, delete) - User with ID 'user456' tries to access user 'user123's profile.
-     *    request.auth.uid: 'user456'
-     * @principle Enforces document ownership and admin override.
+     * @allow (create) User 'user123' can create their profile if authenticated as 'user123'.
+     *  Request: { "auth": { "uid": "user123" }, "method": "create", "path": "/databases/(default)/documents/users/user123", "resource": { "data": { "id": "user123", "email": "test@example.com", "role": "user" } } }
+     * @allow (get) User 'user123' can get their profile if authenticated as 'user123'.
+     *  Request: { "auth": { "uid": "user123" }, "method": "get", "path": "/databases/(default)/documents/users/user123" }
+     * @allow (update) User 'user123' can update their profile if authenticated as 'user123'.
+     *  Request: { "auth": { "uid": "user123" }, "method": "update", "path": "/databases/(default)/documents/users/user123", "resource": { "data": { "id": "user123", "email": "newemail@example.com", "role": "user" } } }
+     * @deny (create) User 'user456' cannot create a profile for 'user123'.
+     *  Request: { "auth": { "uid": "user456" }, "method": "create", "path": "/databases/(default)/documents/users/user123", "resource": { "data": { "id": "user123", "email": "test@example.com", "role": "user" } } }
+     * @deny (get) User 'user456' cannot get the profile of 'user123' if not an admin.
+     *  Request: { "auth": { "uid": "user456" }, "method": "get", "path": "/databases/(default)/documents/users/user123" }
+     * @deny (update) User 'user456' cannot update the profile of 'user123' if not an admin.
+     *  Request: { "auth": { "uid": "user456" }, "method": "update", "path": "/databases/(default)/documents/users/user123", "resource": { "data": { "id": "user123", "email": "newemail@example.com", "role": "user" } } }
+     * @principle Enforces document ownership for writes and allows owner-only reads.
      */
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
-      allow list: if isAdmin();
+      allow list: if false;
       allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) || isAdmin();
-      allow delete: if isExistingOwner(userId) || isAdmin();
-    }
-
-     /**
-      * @description Defines access rules for admin roles.
-      * @path /roles_admin/{userId}
-      * @allow (create) - Allow anyone to create the document.
-      * @allow (get) - Allow anyone to get the document.
-      * @allow (update) - Allow anyone to update the document.
-      * @allow (delete) - Allow anyone to delete the document.
-      * @allow (list) - Allow anyone to list the document.
-      * @principle Grants admin privileges based on document existence in this collection.
-      */
-    match /roles_admin/{userId} {
-        allow get, list: if true;
-        allow create: if true;
-        allow update: if true;
-        allow delete: if true;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Defines access rules for Muzakki (Zakat payer) data.
+     * @description
+     *  Rules for granting admin privileges. The existence of a document in this collection confers admin status.
+     * @path /roles_admin/{userId}
+     * @allow (create) An admin can grant admin privileges to another user.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "create", "path": "/databases/(default)/documents/roles_admin/user456" } (Assuming "admin123" has admin privileges)
+     * @allow (get) An admin can check if a user has admin privileges.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "get", "path": "/databases/(default)/documents/roles_admin/user456" } (Assuming "admin123" has admin privileges)
+     * @allow (delete) An admin can revoke admin privileges from a user.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "delete", "path": "/databases/(default)/documents/roles_admin/user456" } (Assuming "admin123" has admin privileges)
+     * @deny (create) A non-admin cannot grant admin privileges.
+     *  Request: { "auth": { "uid": "user123" }, "method": "create", "path": "/databases/(default)/documents/roles_admin/user456" }
+     * @deny (get) A non-admin cannot check if a user has admin privileges.
+     *  Request: { "auth": { "uid": "user123" }, "method": "get", "path": "/databases/(default)/documents/roles_admin/user456" }
+     * @deny (delete) A non-admin cannot revoke admin privileges.
+     *  Request: { "auth": { "uid": "user123" }, "method": "delete", "path": "/databases/(default)/documents/roles_admin/user456" }
+     * @principle Restricts admin role management to existing admins.
+     */
+    match /roles_admin/{userId} {
+      allow get: if isAdmin();
+      allow list: if false;
+      allow create: if isAdmin();
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description
+     *  Rules for Muzakki (Zakat payer) information.
      * @path /muzakkis/{muzakkiId}
-     * @allow (create, get, list, update, delete) - Only admins can manage Muzakki data.
-     *    isAdmin(): true
-     * @deny (create, get, list, update, delete) - Non-admin users cannot access Muzakki data.
-     *    isAdmin(): false
-     * @principle Restricts Muzakki data access to administrators.
+     * @allow (get) Admins can read Muzakki information.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "get", "path": "/databases/(default)/documents/muzakkis/muzakki123" } (Assuming "admin123" has admin privileges)
+     * @allow (create) Admins can create Muzakki records.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "create", "path": "/databases/(default)/documents/muzakkis/muzakki123", "resource": { "data": { "id": "muzakki123", "name": "John Doe" } } } (Assuming "admin123" has admin privileges)
+     * @allow (update) Admins can update Muzakki records.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "update", "path": "/databases/(default)/documents/muzakkis/muzakki123", "resource": { "data": { "id": "muzakki123", "name": "Jane Doe" } } } (Assuming "admin123" has admin privileges)
+     * @allow (delete) Admins can delete Muzakki records.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "delete", "path": "/databases/(default)/documents/muzakkis/muzakki123" } (Assuming "admin123" has admin privileges)
+     * @deny (get) Non-admins cannot read Muzakki information.
+     *  Request: { "auth": { "uid": "user123" }, "method": "get", "path": "/databases/(default)/documents/muzakkis/muzakki123" }
+     * @deny (create) Non-admins cannot create Muzakki records.
+     *  Request: { "auth": { "uid": "user123" }, "method": "create", "path": "/databases/(default)/documents/muzakkis/muzakki123", "resource": { "data": { "id": "muzakki123", "name": "John Doe" } } }
+     * @deny (update) Non-admins cannot update Muzakki records.
+     *  Request: { "auth": { "uid": "user123" }, "method": "update", "path": "/databases/(default)/documents/muzakkis/muzakki123", "resource": { "data": { "id": "muzakki123", "name": "Jane Doe" } } }
+     * @deny (delete) Non-admins cannot delete Muzakki records.
+     *  Request: { "auth": { "uid": "user123" }, "method": "delete", "path": "/databases/(default)/documents/muzakkis/muzakki123" }
+     * @principle Restricts Muzakki data access to admins.
      */
     match /muzakkis/{muzakkiId} {
-      allow get, list: if isAdmin();
+      allow get: if isAdmin();
+      allow list: if isAdmin();
       allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
     }
 
     /**
-     * @description Defines access rules for Mustahik (Zakat recipient) data.
+     * @description
+     *  Rules for Mustahik (Zakat recipient) data.
      * @path /mustahiks/{mustahikId}
-     * @allow (create, get, list, update, delete) - Only admins can manage Mustahik data.
-     *    isAdmin(): true
-     * @deny (create, get, list, update, delete) - Non-admin users cannot access Mustahik data.
-     *    isAdmin(): false
-     * @principle Restricts Mustahik data access to administrators.
+     * @allow (get) Admins can read Mustahik data.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "get", "path": "/databases/(default)/documents/mustahiks/mustahik123" } (Assuming "admin123" has admin privileges)
+     * @allow (create) Admins can create Mustahik records.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "create", "path": "/databases/(default)/documents/mustahiks/mustahik123", "resource": { "data": { "id": "mustahik123", "name": "John Doe", "category": "poor" } } } (Assuming "admin123" has admin privileges)
+     * @allow (update) Admins can update Mustahik data.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "update", "path": "/databases/(default)/documents/mustahiks/mustahik123", "resource": { "data": { "id": "mustahik123", "name": "Jane Doe", "category": "needy" } } } (Assuming "admin123" has admin privileges)
+     * @allow (delete) Admins can delete Mustahik records.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "delete", "path": "/databases/(default)/documents/mustahiks/mustahik123" } (Assuming "admin123" has admin privileges)
+     * @deny (get) Non-admins cannot read Mustahik data.
+     *  Request: { "auth": { "uid": "user123" }, "method": "get", "path": "/databases/(default)/documents/mustahiks/mustahik123" }
+     * @deny (create) Non-admins cannot create Mustahik records.
+     *  Request: { "auth": { "uid": "user123" }, "method": "create", "path": "/databases/(default)/documents/mustahiks/mustahik123", "resource": { "data": { "id": "mustahik123", "name": "John Doe", "category": "poor" } } }
+     * @deny (update) Non-admins cannot update Mustahik data.
+     *  Request: { "auth": { "uid": "user123" }, "method": "update", "path": "/databases/(default)/documents/mustahiks/mustahik123", "resource": { "data": { "id": "mustahik123", "name": "Jane Doe", "category": "needy" } } }
+     * @deny (delete) Non-admins cannot delete Mustahik records.
+     *  Request: { "auth": { "uid": "user123" }, "method": "delete", "path": "/databases/(default)/documents/mustahiks/mustahik123" }
+     * @principle Restricts Mustahik data access to admins.
      */
     match /mustahiks/{mustahikId} {
-      allow get, list: if isAdmin();
+      allow get: if isAdmin();
+      allow list: if isAdmin();
       allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
     }
 
     /**
-     * @description Defines access rules for Zakat transaction records.
+     * @description
+     *  Rules for Zakat transaction records.
      * @path /zakat_transactions/{transactionId}
-     * @allow (create, get, list, update, delete) - Only admins can manage Zakat transaction records.
-     *    isAdmin(): true
-     * @deny (create, get, list, update, delete) - Non-admin users cannot access Zakat transaction records.
-     *    isAdmin(): false
-     * @principle Restricts Zakat transaction data access to administrators.
+     * @allow (get) Admins can read Zakat transaction records.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "get", "path": "/databases/(default)/documents/zakat_transactions/transaction123" } (Assuming "admin123" has admin privileges)
+     * @allow (create) Admins can create Zakat transaction records.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "create", "path": "/databases/(default)/documents/zakat_transactions/transaction123", "resource": { "data": { "id": "transaction123", "transactionDate": "2024-01-01", "amount": 100, "type": "revenue", "zakatType": "maal" } } } (Assuming "admin123" has admin privileges)
+     * @allow (update) Admins can update Zakat transaction records.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "update", "path": "/databases/(default)/documents/zakat_transactions/transaction123", "resource": { "data": { "id": "transaction123", "amount": 150 } } } (Assuming "admin123" has admin privileges)
+     * @allow (delete) Admins can delete Zakat transaction records.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "delete", "path": "/databases/(default)/documents/zakat_transactions/transaction123" } (Assuming "admin123" has admin privileges)
+     * @deny (get) Non-admins cannot read Zakat transaction records.
+     *  Request: { "auth": { "uid": "user123" }, "method": "get", "path": "/databases/(default)/documents/zakat_transactions/transaction123" }
+     * @deny (create) Non-admins cannot create Zakat transaction records.
+     *  Request: { "auth": { "uid": "user123" }, "method": "create", "path": "/databases/(default)/documents/zakat_transactions/transaction123", "resource": { "data": { "id": "transaction123", "transactionDate": "2024-01-01", "amount": 100, "type": "revenue", "zakatType": "maal" } } }
+     * @deny (update) Non-admins cannot update Zakat transaction records.
+     *  Request: { "auth": { "uid": "user123" }, "method": "update", "path": "/databases/(default)/documents/zakat_transactions/transaction123", "resource": { "data": { "id": "transaction123", "amount": 150 } } }
+     * @deny (delete) Non-admins cannot delete Zakat transaction records.
+     *  Request: { "auth": { "uid": "user123" }, "method": "delete", "path": "/databases/(default)/documents/zakat_transactions/transaction123" }
+     * @principle Restricts Zakat transaction data access to admins.
      */
     match /zakat_transactions/{transactionId} {
-      allow get, list: if isAdmin();
+      allow get: if isAdmin();
+      allow list: if isAdmin();
       allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    /**
+     * @description
+     *  Rules for global site settings.
+     * @path /site_settings/{settingId}
+     * @allow (get) Anyone can read site settings.
+     *  Request: { "auth": null, "method": "get", "path": "/databases/(default)/documents/site_settings/qris_image" }
+     * @allow (create) Admins can create site settings.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "create", "path": "/databases/(default)/documents/site_settings/qris_image", "resource": { "data": { "id": "qris_image", "qrisImageDataUri": "data:image/png;base64,..." } } } (Assuming "admin123" has admin privileges)
+     * @allow (update) Admins can update site settings.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "update", "path": "/databases/(default)/documents/site_settings/qris_image", "resource": { "data": { "id": "qris_image", "qrisImageDataUri": "data:image/png;base64,..." } } } (Assuming "admin123" has admin privileges)
+     * @allow (delete) Admins can delete site settings.
+     *  Request: { "auth": { "uid": "admin123" }, "method": "delete", "path": "/databases/(default)/documents/site_settings/qris_image" } (Assuming "admin123" has admin privileges)
+     * @deny (create) Non-admins cannot create site settings.
+     *  Request: { "auth": { "uid": "user123" }, "method": "create", "path": "/databases/(default)/documents/site_settings/qris_image", "resource": { "data": { "id": "qris_image", "qrisImageDataUri": "data:image/png;base64,..." } } }
+     * @deny (update) Non-admins cannot update site settings.
+     *  Request: { "auth": { "uid": "user123" }, "method": "update", "path": "/databases/(default)/documents/site_settings/qris_image", "resource": { "data": { "id": "qris_image", "qrisImageDataUri": "data:image/png;base64,..." } } }
+     * @deny (delete) Non-admins cannot delete site settings.
+     *  Request: { "auth": { "uid": "user123" }, "method": "delete", "path": "/databases/(default)/documents/site_settings/qris_image" }
+     * @principle Allows public read access to site settings but restricts write access to admins.
+     */
+    match /site_settings/{settingId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
     }
   }
 }
