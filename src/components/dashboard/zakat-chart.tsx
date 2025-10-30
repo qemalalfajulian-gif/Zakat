@@ -21,11 +21,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 const chartConfig = {
   'Zakat Maal': {
     label: 'Zakat Maal',
-    color: 'hsl(var(--chart-1))',
+    color: '#22c55e', // a nice green color
   },
   'Zakat Fitrah': {
     label: 'Zakat Fitrah',
-    color: 'hsl(var(--chart-2))',
+    color: '#facc15', // a nice yellow color
   },
 } satisfies ChartConfig;
 
@@ -98,8 +98,8 @@ export function ZakatChart() {
                 setMonthlyData(sortedMonthlyData);
 
                 setPieData([
-                    { name: 'Zakat Maal', value: totalMaal, fill: 'var(--color-Zakat Maal)' },
-                    { name: 'Zakat Fitrah', value: totalFitrah, fill: 'var(--color-Zakat Fitrah)' }
+                    { name: 'Zakat Maal', value: totalMaal, fill: chartConfig['Zakat Maal'].color },
+                    { name: 'Zakat Fitrah', value: totalFitrah, fill: chartConfig['Zakat Fitrah'].color }
                 ]);
 
             } catch (error) {
@@ -132,8 +132,8 @@ export function ZakatChart() {
                     <YAxis tickFormatter={(value) => formatCurrency(Number(value))} />
                     <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" formatter={(value) => formatCurrency(Number(value))} />} />
                     <ChartLegend content={<ChartLegendContent />} />
-                    <Line dataKey="Zakat Maal" type="monotone" stroke="var(--color-Zakat Maal)" strokeWidth={2} dot={false} />
-                    <Line dataKey="Zakat Fitrah" type="monotone" stroke="var(--color-Zakat Fitrah)" strokeWidth={2} dot={false} />
+                    <Line dataKey="Zakat Maal" type="monotone" stroke={chartConfig['Zakat Maal'].color} strokeWidth={2} dot={false} />
+                    <Line dataKey="Zakat Fitrah" type="monotone" stroke={chartConfig['Zakat Fitrah'].color} strokeWidth={2} dot={false} />
                 </LineChart>
             );
         case 'area':
@@ -144,8 +144,8 @@ export function ZakatChart() {
                     <YAxis tickFormatter={(value) => formatCurrency(Number(value))} />
                     <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" formatter={(value) => formatCurrency(Number(value))} />} />
                     <ChartLegend content={<ChartLegendContent />} />
-                    <Area dataKey="Zakat Maal" type="natural" fill="var(--color-Zakat Maal)" fillOpacity={0.4} stroke="var(--color-Zakat Maal)" stackId="a" />
-                    <Area dataKey="Zakat Fitrah" type="natural" fill="var(--color-Zakat Fitrah)" fillOpacity={0.4} stroke="var(--color-Zakat Fitrah)" stackId="a" />
+                    <Area dataKey="Zakat Maal" type="natural" fill={chartConfig['Zakat Maal'].color} fillOpacity={0.4} stroke={chartConfig['Zakat Maal'].color} stackId="a" />
+                    <Area dataKey="Zakat Fitrah" type="natural" fill={chartConfig['Zakat Fitrah'].color} fillOpacity={0.4} stroke={chartConfig['Zakat Fitrah'].color} stackId="a" />
                 </AreaChart>
             );
         case 'pie':
@@ -179,8 +179,8 @@ export function ZakatChart() {
                     <YAxis tickFormatter={(value) => formatCurrency(Number(value))} />
                     <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" formatter={(value) => formatCurrency(Number(value))} />} />
                     <ChartLegend content={<ChartLegendContent />} />
-                    <Bar dataKey="Zakat Maal" fill="var(--color-Zakat Maal)" radius={4} />
-                    <Bar dataKey="Zakat Fitrah" fill="var(--color-Zakat Fitrah)" radius={4} />
+                    <Bar dataKey="Zakat Maal" fill={chartConfig['Zakat Maal'].color} radius={4} />
+                    <Bar dataKey="Zakat Fitrah" fill={chartConfig['Zakat Fitrah'].color} radius={4} />
                 </BarChart>
             );
     }
