@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect } from 'react';
@@ -17,7 +16,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth, useUser } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { LoadingScreen } from '../ui/loading-screen';
+import { useLoading } from '@/context/loading-provider';
 
 const breadcrumbMap: { [key: string]: string | ((pathname: string) => string) } = {
   '/dashboard': 'Dashboard',
@@ -57,19 +56,24 @@ export function Header() {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
+  const { showLoading } = useLoading();
 
   useEffect(() => {
+    // If auth state is resolved and there is no user, redirect to login.
     if (!isUserLoading && !user) {
-      router.push('/admin-login');
+      router.replace('/admin-login');
     }
   }, [user, isUserLoading, router]);
 
 
   const handleLogout = async () => {
     if (auth) {
+      showLoading();
       await signOut(auth);
+      // After sign out, the useEffect above will trigger the redirect.
+      // Forcing a hard refresh can also help clear state.
+      window.location.href = '/admin-login';
     }
-    router.push('/admin-login');
   };
   
   const getInitials = (name?: string | null) => {
@@ -77,8 +81,11 @@ export function Header() {
     return name.split(' ').map(n => n[0]).join('').toUpperCase();
   }
 
+  // While checking auth or if there's no user, show a loading state
+  // to prevent flicker of the dashboard content.
   if (isUserLoading || !user) {
-    return <LoadingScreen />
+    // This uses the global loading screen
+    return null;
   }
 
   return (
