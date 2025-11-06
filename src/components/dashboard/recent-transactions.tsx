@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowRight, MoreHorizontal, Pencil, Trash2, Loader2, CheckCircle, RefreshCw, AlertTriangle } from 'lucide-react';
-import { useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { useFirestore, setDocumentNonBlocking, useMemoFirebase } from '@/firebase';
 import { collection, getDocs, Timestamp, query, where, orderBy, limit as firestoreLimit, doc, Query } from 'firebase/firestore';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -33,7 +33,14 @@ export type Transaction = {
   zakatType: 'maal' | 'fitrah';
 };
 
-export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, showAllLink = true, onDelete }) {
+interface RecentTransactionsProps {
+    customQuery?: Query<any> | null;
+    queryLimit?: number;
+    showAllLink?: boolean;
+    onDataChange?: (id?: string) => void;
+}
+
+export function RecentTransactions({ customQuery, queryLimit = 5, showAllLink = true, onDataChange }: RecentTransactionsProps) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,25 +48,33 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
   const { toast } = useToast();
   const router = useRouter();
 
+  const defaultQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'zakat_transactions'), orderBy('transactionDate', 'desc'), firestoreLimit(queryLimit));
+  }, [firestore, queryLimit]);
+
+  const activeQuery = customQuery === undefined ? defaultQuery : customQuery;
+  
+  const isPublicOnly = customQuery !== undefined;
+
   useEffect(() => {
     const fetchTransactions = async () => {
-      if (!firestore) return;
+      if (!firestore || activeQuery === null) {
+        // If custom query is passed but not ready, wait.
+        if (customQuery === null) setIsLoading(true);
+        return;
+      }
 
       try {
         setIsLoading(true);
-        let fetchedTransactions = await getCachedData(firestore, 'zakat_transactions');
-
-        if (publicOnly) {
-          fetchedTransactions = fetchedTransactions.filter(t => t.source === 'public');
-        }
-
-        fetchedTransactions.sort((a, b) => {
-            const dateA = a.transactionDate.toDate ? a.transactionDate.toDate() : new Date(a.transactionDate.seconds * 1000);
-            const dateB = b.transactionDate.toDate ? b.transactionDate.toDate() : new Date(b.transactionDate.seconds * 1000);
-            return dateB.getTime() - dateA.getTime();
-        });
+        // We use a different cache key for the main dashboard view vs other views
+        const cacheKey = customQuery ? `zakat_transactions_custom_${queryLimit}` : 'zakat_transactions';
         
-        setTransactions(fetchedTransactions.slice(0, queryLimit));
+        // Let's not cache custom queries for now to keep it simple
+        const snapshot = await getDocs(activeQuery);
+        const fetchedTransactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Transaction[];
+        
+        setTransactions(fetchedTransactions);
       } catch (err: any) {
         let errorMessage = 'Gagal memuat transaksi. ' + err.message;
         setError(errorMessage);
@@ -70,7 +85,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
     };
 
     fetchTransactions();
-  }, [firestore, publicOnly, queryLimit]);
+  }, [firestore, activeQuery, queryLimit]);
 
   const handleDelete = (id: string) => {
     if (!firestore) return;
@@ -82,8 +97,8 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
       title: 'Berhasil',
       description: 'Transaksi telah dihapus.',
     });
-    if (onDelete) {
-      onDelete(id);
+    if (onDataChange) {
+      onDataChange(id);
     }
   };
 
@@ -92,8 +107,12 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
      const docRef = doc(firestore, 'zakat_transactions', id);
      setDocumentNonBlocking(docRef, { status: status }, { merge: true });
      clearCache('zakat_transactions');
+     // Optimistically update UI
      setTransactions(prev => prev.map(t => t.id === id ? { ...t, status } : t));
      
+     if (onDataChange) {
+        onDataChange(id);
+     }
      toast({
       title: 'Status Diperbarui',
       description: `Status transaksi telah diubah menjadi ${status}.`,
@@ -113,8 +132,8 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
   };
   
   const formatDate = (timestamp: Timestamp) => {
-    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp.seconds * 1000);
-    if (isNaN(date.getTime())) return 'Tanggal tidak valid';
+    const date = timestamp?.toDate ? timestamp.toDate() : new Date(timestamp?.seconds * 1000);
+    if (isNaN(date?.getTime())) return 'Tanggal tidak valid';
     return date.toLocaleDateString('id-ID', {
         day: '2-digit',
         month: 'long',
@@ -135,8 +154,8 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
     }
   };
   
-  const cardTitle = publicOnly ? 'Donasi Publik' : 'Transaksi Terkini';
-  const cardDescription = publicOnly ? 'Daftar donasi yang diterima dari halaman publik.' : `Menampilkan ${transactions.length} transaksi zakat terakhir.`;
+  const cardTitle = isPublicOnly ? 'Donasi Publik' : 'Transaksi Terkini';
+  const cardDescription = isPublicOnly ? 'Daftar donasi yang diterima dari halaman publik.' : `Menampilkan ${transactions.length} transaksi zakat terakhir.`;
 
   return (
     <Card>
@@ -145,7 +164,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
           <CardTitle className="font-headline">{cardTitle}</CardTitle>
           <CardDescription>{cardDescription}</CardDescription>
         </div>
-        {showAllLink && !publicOnly && (
+        {showAllLink && (
             <Button asChild variant="outline" size="sm">
               <Link href="/transactions">
                 Lihat Semua <ArrowRight className="ml-2 h-4 w-4" />
@@ -169,7 +188,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
                 <TableHead className="hidden sm:table-cell">Tipe</TableHead>
                 <TableHead className="hidden lg:table-cell">Kategori</TableHead>
                 <TableHead className="text-right">Jumlah</TableHead>
-                {!publicOnly && <TableHead className="text-right">Aksi</TableHead>}
+                <TableHead className="text-right">Aksi</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -195,8 +214,7 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
                     </TableCell>
                     <TableCell className="hidden lg:table-cell">{transaction.category}</TableCell>
                     <TableCell className="text-right">{formatCurrency(transaction.amount)}</TableCell>
-                    {!publicOnly && (
-                      <TableCell className="text-right">
+                    <TableCell className="text-right">
                           <Popover>
                               <PopoverTrigger asChild>
                                   <Button variant="ghost" size="icon">
@@ -274,12 +292,11 @@ export function RecentTransactions({ publicOnly = false, limit: queryLimit = 5, 
                               </PopoverContent>
                           </Popover>
                       </TableCell>
-                    )}
                 </TableRow>
                 ))
                 ) : (
                 <TableRow>
-                    <TableCell colSpan={publicOnly ? 4 : 6} className="text-center h-24">Belum ada data transaksi.</TableCell>
+                    <TableCell colSpan={6} className="text-center h-24">Belum ada data transaksi.</TableCell>
                 </TableRow>
                 )}
             </TableBody>

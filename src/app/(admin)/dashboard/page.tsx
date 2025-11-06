@@ -26,7 +26,7 @@ export default function DashboardPage() {
       <StatsCards key={`stats-${refreshTrigger}`} />
       <ZakatChart key={`chart-${refreshTrigger}`} />
       <QuickActions />
-      <RecentTransactions key={`recent-${refreshTrigger}`} onDelete={handleDataChange} showAllLink />
+      <RecentTransactions key={`recent-${refreshTrigger}`} onDataChange={handleDataChange} showAllLink />
       
       <Card>
         <CardHeader>

@@ -33,7 +33,7 @@ export default function TransactionsPage() {
           key={refreshTrigger}
           queryLimit={100} // Show all transactions
           showAllLink={false}
-          onDelete={handleDataChange}
+          onDataChange={handleDataChange}
         />
       </CardContent>
     </Card>
