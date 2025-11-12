@@ -7,14 +7,21 @@
       "request": "launch",
       "command": "npm run dev",
       "serverReadyAction": {
-        "pattern": "- Local:.+?https?://localhost:([0-9]+)",
-        "uriFormat": "http://localhost:%s",
-        "action": "debugWithChrome"
+        "pattern": "started server on .+, url: (https?://.+)",
+        "uriFormat": "%s",
+        "action": "openExternally"
       }
     },
     {
       "name": "Next.js: Debug Client-Side",
       "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:9002",
+      "webRoot": "${workspaceFolder}"
+    },
+    {
+      "name": "Next.js: Debug Client-Side (Firefox)",
+      "type": "firefox",
       "request": "launch",
       "url": "http://localhost:9002",
       "webRoot": "${workspaceFolder}"
@@ -24,7 +31,8 @@
     {
       "name": "Next.js: Full-Stack Debug",
       "configurations": [
-        "Next.js: Debug Server-Side"
+        "Next.js: Debug Server-Side",
+        "Next.js: Debug Client-Side"
       ]
     }
   ]
